@@ -1,0 +1,1026 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Win32;
+
+namespace ADD_in_TTVB
+{
+    internal enum UpdatePackageKind
+    {
+        Unknown = 0,
+        ZipPackage = 1,
+        ExeInstaller = 2,
+        MsiInstaller = 3,
+        VstoManifest = 4
+    }
+
+    internal sealed class UpdateCheckResult
+    {
+        public bool Success { get; set; }
+        public bool IsUpdateAvailable { get; set; }
+        public Version CurrentVersion { get; set; }
+        public Version LatestVersion { get; set; }
+        public string LatestVersionTag { get; set; } = string.Empty;
+        public string ReleaseTitle { get; set; } = string.Empty;
+        public string ReleaseNotes { get; set; } = string.Empty;
+        public string DownloadUrl { get; set; } = string.Empty;
+        public string PackageFileName { get; set; } = string.Empty;
+        public long PackageSizeBytes { get; set; }
+        public string ExpectedSha256 { get; set; } = string.Empty;
+        public string ReleasePageUrl { get; set; } = string.Empty;
+        public string CheckedFeedUrl { get; set; } = string.Empty;
+        public string ErrorMessage { get; set; } = string.Empty;
+        public DateTime CheckedAt { get; set; } = DateTime.Now;
+
+        public UpdatePackageKind PackageKind => AddInUpdaterService.DetectPackageKind(PackageFileName, DownloadUrl);
+    }
+
+    internal static class AddInUpdaterService
+    {
+        private const string WordAddinRegSubKey = @"Software\Microsoft\Office\Word\Addins\ADD-in TTVB";
+        private const string GitHubAcceptHeader = "application/vnd.github+json";
+        private const string UserAgentHeader = "ADD-in-TTVB-Updater/1.0";
+
+        public static Version GetCurrentVersion()
+        {
+            Version ver = typeof(AddInUpdaterService).Assembly.GetName().Version;
+            return NormalizeVersion(ver ?? new Version(1, 0, 0, 0));
+        }
+
+        public static string GetCurrentVersionDisplay()
+        {
+            Version v = GetCurrentVersion();
+            return $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
+        }
+
+        public static Version NormalizeVersion(Version v)
+        {
+            if (v == null)
+            {
+                return new Version(1, 0, 0, 0);
+            }
+            return new Version(
+                Math.Max(0, v.Major),
+                Math.Max(0, v.Minor),
+                Math.Max(0, v.Build),
+                Math.Max(0, v.Revision));
+        }
+
+        public static bool TryParseVersion(string raw, out Version version)
+        {
+            version = null;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return false;
+            }
+
+            string clean = raw.Trim();
+            if (clean.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+            {
+                clean = clean.Substring(1).Trim();
+            }
+
+            int dashIdx = clean.IndexOfAny(new[] { '-', '+' });
+            if (dashIdx > 0)
+            {
+                clean = clean.Substring(0, dashIdx).Trim();
+            }
+
+            string[] parts = clean.Split('.');
+            if (parts.Length < 2 || parts.Length > 4)
+            {
+                return false;
+            }
+
+            int[] nums = new int[4];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (!int.TryParse(parts[i], out int val) || val < 0)
+                {
+                    return false;
+                }
+                nums[i] = val;
+            }
+
+            version = new Version(nums[0], nums[1], nums[2], nums[3]);
+            return true;
+        }
+
+        public static UpdatePackageKind DetectPackageKind(string fileName, string url)
+        {
+            string probe = !string.IsNullOrWhiteSpace(fileName) ? fileName : url;
+            if (string.IsNullOrWhiteSpace(probe))
+            {
+                return UpdatePackageKind.Unknown;
+            }
+
+            string clean = probe.Split('?', '#')[0].Trim();
+            if (clean.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return UpdatePackageKind.ZipPackage;
+            }
+            if (clean.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                return UpdatePackageKind.ExeInstaller;
+            }
+            if (clean.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
+            {
+                return UpdatePackageKind.MsiInstaller;
+            }
+            if (clean.EndsWith(".vsto", StringComparison.OrdinalIgnoreCase))
+            {
+                return UpdatePackageKind.VstoManifest;
+            }
+            return UpdatePackageKind.Unknown;
+        }
+
+        public static Task<UpdateCheckResult> CheckForUpdatesAsync(string feedUrl)
+        {
+            return Task.Run(() => CheckForUpdatesSync(feedUrl));
+        }
+
+        public static UpdateCheckResult CheckForUpdatesSync(string feedUrl)
+        {
+            Version currentVersion = GetCurrentVersion();
+            string resolvedFeed = ResolveFeedUrl(feedUrl);
+
+            UpdateCheckResult result = new UpdateCheckResult
+            {
+                CurrentVersion = currentVersion,
+                CheckedFeedUrl = resolvedFeed,
+                CheckedAt = DateTime.Now
+            };
+
+            try
+            {
+                EnsureTlsSupport();
+
+                List<string> candidateUrls = BuildCandidateUrls(resolvedFeed);
+                string rawJson = null;
+                string succeededUrl = resolvedFeed;
+                Exception lastEx = null;
+
+                foreach (string candidate in candidateUrls)
+                {
+                    try
+                    {
+                        rawJson = FetchManifestContent(candidate);
+                        if (!string.IsNullOrWhiteSpace(rawJson))
+                        {
+                            succeededUrl = candidate;
+                            break;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        lastEx = ex;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(rawJson))
+                {
+                    result.Success = false;
+                    result.ErrorMessage = lastEx != null
+                        ? FormatNetworkError(lastEx)
+                        : "Không đọc được thông tin phiên bản từ nguồn cập nhật.";
+                    return result;
+                }
+
+                result.CheckedFeedUrl = succeededUrl;
+                if (!TryParseUpdateManifest(rawJson, succeededUrl, out ParsedRelease parsed, out string parseError))
+                {
+                    result.Success = false;
+                    result.ErrorMessage = parseError;
+                    return result;
+                }
+
+                Version normalizedRemote = NormalizeVersion(parsed.Version);
+                result.Success = true;
+                result.LatestVersion = normalizedRemote;
+                result.LatestVersionTag = string.IsNullOrWhiteSpace(parsed.TagName)
+                    ? normalizedRemote.ToString()
+                    : parsed.TagName;
+                result.ReleaseTitle = string.IsNullOrWhiteSpace(parsed.Title)
+                    ? $"Phiên bản {normalizedRemote}"
+                    : parsed.Title;
+                result.ReleaseNotes = parsed.Notes ?? string.Empty;
+                result.DownloadUrl = parsed.DownloadUrl ?? string.Empty;
+                result.PackageFileName = parsed.FileName ?? string.Empty;
+                result.PackageSizeBytes = parsed.SizeBytes;
+                result.ExpectedSha256 = parsed.Sha256 ?? string.Empty;
+                result.ReleasePageUrl = parsed.HtmlUrl ?? string.Empty;
+                result.IsUpdateAvailable = normalizedRemote > currentVersion;
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                result.Success = false;
+                result.ErrorMessage = FormatNetworkError(ex);
+                return result;
+            }
+        }
+
+        public static async Task<string> DownloadUpdatePackageAsync(
+            UpdateCheckResult release,
+            Action<int, long, long> onProgress,
+            CancellationToken cancellationToken)
+        {
+            if (release == null || string.IsNullOrWhiteSpace(release.DownloadUrl))
+            {
+                throw new InvalidOperationException("Phiên bản mới chưa có tệp cài đặt để tải về.");
+            }
+
+            EnsureTlsSupport();
+
+            string stagingRoot = CreateStagingDirectory();
+            string fileName = !string.IsNullOrWhiteSpace(release.PackageFileName)
+                ? Path.GetFileName(release.PackageFileName)
+                : ExtractFileNameFromUrl(release.DownloadUrl);
+
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                fileName = "ADD-in_TTVB_Update.zip";
+            }
+
+            string destinationPath = Path.Combine(stagingRoot, fileName);
+
+            // Hỗ trợ nguồn nội bộ / mạng LAN (file://, UNC \\server\..., hoặc đường dẫn ổ đĩa)
+            if (TryGetLocalPath(release.DownloadUrl, out string localSourcePath))
+            {
+                if (!File.Exists(localSourcePath))
+                {
+                    throw new FileNotFoundException("Không tìm thấy gói cập nhật tại nguồn nội bộ.", localSourcePath);
+                }
+
+                long totalLen = new FileInfo(localSourcePath).Length;
+                onProgress?.Invoke(10, 0, totalLen);
+                await Task.Run(() => File.Copy(localSourcePath, destinationPath, overwrite: true), cancellationToken);
+                onProgress?.Invoke(100, totalLen, totalLen);
+            }
+            else
+            {
+                using (WebClient client = new WebClient())
+                {
+                    client.Headers[HttpRequestHeader.UserAgent] = UserAgentHeader;
+                    client.DownloadProgressChanged += (s, e) =>
+                    {
+                        onProgress?.Invoke(e.ProgressPercentage, e.BytesReceived, e.TotalBytesToReceive);
+                    };
+
+                    using (cancellationToken.Register(() => client.CancelAsync()))
+                    {
+                        await client.DownloadFileTaskAsync(new Uri(release.DownloadUrl), destinationPath);
+                    }
+                }
+            }
+
+            FileInfo fi = new FileInfo(destinationPath);
+            if (!fi.Exists || fi.Length == 0)
+            {
+                throw new InvalidDataException("Tệp tải về bị rỗng hoặc bị gián đoạn.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(release.ExpectedSha256))
+            {
+                string actualHash = ComputeSha256Hex(destinationPath);
+                if (!string.Equals(actualHash, release.ExpectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException(
+                        "Mã kiểm tra toàn vẹn SHA-256 không khớp. Vui lòng thử tải lại hoặc liên hệ tác giả.");
+                }
+            }
+
+            return destinationPath;
+        }
+
+        public static string GetTargetInstallDirectory()
+        {
+            string registryDir = TryGetManifestDirectoryFromRegistry();
+            if (!string.IsNullOrWhiteSpace(registryDir) && Directory.Exists(registryDir))
+            {
+                return registryDir;
+            }
+
+            string currentAsmDir = Path.GetDirectoryName(typeof(AddInUpdaterService).Assembly.Location);
+            if (!string.IsNullOrWhiteSpace(currentAsmDir) &&
+                currentAsmDir.IndexOf(@"\Apps\2.0\", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                // Nếu đang chạy từ cache ClickOnce tạm, chuyển sang thư mục cài đặt chuẩn cố định
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ADD-in TTVB");
+            }
+
+            return !string.IsNullOrWhiteSpace(currentAsmDir)
+                ? currentAsmDir
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ADD-in TTVB");
+        }
+
+        public static void PrepareAndLaunchUpdater(string downloadedPackagePath, string wordExePath, int wordProcessId)
+        {
+            if (string.IsNullOrWhiteSpace(downloadedPackagePath) || !File.Exists(downloadedPackagePath))
+            {
+                throw new FileNotFoundException("Không tìm thấy tệp gói cập nhật đã tải.", downloadedPackagePath);
+            }
+
+            string workDir = Path.GetDirectoryName(downloadedPackagePath);
+            string targetDir = GetTargetInstallDirectory();
+            UpdatePackageKind kind = DetectPackageKind(downloadedPackagePath, downloadedPackagePath);
+            string scriptPath = Path.Combine(workDir, "apply_update.ps1");
+
+            string psScript;
+            if (kind == UpdatePackageKind.ZipPackage)
+            {
+                string extractDir = Path.Combine(workDir, "extracted");
+                if (Directory.Exists(extractDir))
+                {
+                    Directory.Delete(extractDir, true);
+                }
+
+                ZipFile.ExtractToDirectory(downloadedPackagePath, extractDir);
+                string payloadRoot = ResolveExtractedPayloadDirectory(extractDir);
+                psScript = BuildZipUpdaterScript(wordProcessId, payloadRoot, targetDir, wordExePath, workDir);
+            }
+            else if (kind == UpdatePackageKind.ExeInstaller || kind == UpdatePackageKind.MsiInstaller)
+            {
+                psScript = BuildInstallerUpdaterScript(wordProcessId, downloadedPackagePath, kind, wordExePath, workDir);
+            }
+            else if (kind == UpdatePackageKind.VstoManifest)
+            {
+                psScript = BuildVstoUpdaterScript(wordProcessId, downloadedPackagePath, wordExePath, workDir);
+            }
+            else
+            {
+                throw new NotSupportedException(
+                    $"Định dạng gói cập nhật '{Path.GetExtension(downloadedPackagePath)}' chưa được hỗ trợ tự động cài đặt.");
+            }
+
+            // Ghi UTF-8 có BOM để Windows PowerShell 5.1 đọc đúng đường dẫn tiếng Việt
+            File.WriteAllText(scriptPath, psScript, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+            ProcessStartInfo psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = workDir
+            };
+            Process.Start(psi);
+        }
+
+        private static string ResolveExtractedPayloadDirectory(string extractRoot)
+        {
+            string directDll = Path.Combine(extractRoot, "ADD-in TTVB.dll");
+            if (File.Exists(directDll))
+            {
+                return extractRoot;
+            }
+
+            string[] nested = Directory.GetFiles(extractRoot, "ADD-in TTVB.dll", SearchOption.AllDirectories);
+            if (nested != null && nested.Length > 0)
+            {
+                return Path.GetDirectoryName(nested[0]);
+            }
+
+            string[] subDirs = Directory.GetDirectories(extractRoot);
+            if (subDirs.Length == 1 && Directory.GetFiles(extractRoot).Length == 0)
+            {
+                return subDirs[0];
+            }
+
+            return extractRoot;
+        }
+
+        private static string BuildZipUpdaterScript(
+            int wordPid,
+            string sourceDir,
+            string targetDir,
+            string wordExePath,
+            string workDir)
+        {
+            string sSrc = EscapePsSingleQuoted(sourceDir);
+            string sTarget = EscapePsSingleQuoted(targetDir);
+            string sWordExe = EscapePsSingleQuoted(string.IsNullOrWhiteSpace(wordExePath) ? "WINWORD.EXE" : wordExePath);
+            string sWork = EscapePsSingleQuoted(workDir);
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("$ErrorActionPreference = 'SilentlyContinue'");
+            sb.AppendLine($"$wordPid = {wordPid}");
+            sb.AppendLine($"$sourceDir = '{sSrc}'");
+            sb.AppendLine($"$targetDir = '{sTarget}'");
+            sb.AppendLine($"$wordExe = '{sWordExe}'");
+            sb.AppendLine($"$workDir = '{sWork}'");
+            sb.AppendLine();
+            AppendWaitForWordExit(sb);
+            sb.AppendLine("Start-Sleep -Milliseconds 700");
+            sb.AppendLine("if (-not (Test-Path -LiteralPath $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }");
+            sb.AppendLine("$copied = $false");
+            sb.AppendLine("for ($i = 0; $i -lt 15; $i++) {");
+            sb.AppendLine("    try {");
+            sb.AppendLine("        Copy-Item -Path (Join-Path $sourceDir '*') -Destination $targetDir -Recurse -Force -ErrorAction Stop");
+            sb.AppendLine("        $copied = $true");
+            sb.AppendLine("        break");
+            sb.AppendLine("    } catch {");
+            sb.AppendLine("        Start-Sleep -Milliseconds 600");
+            sb.AppendLine("    }");
+            sb.AppendLine("}");
+            sb.AppendLine("if ($copied) {");
+            sb.AppendLine("    $vstoPath = Join-Path $targetDir 'ADD-in TTVB.vsto'");
+            sb.AppendLine("    if (Test-Path -LiteralPath $vstoPath) {");
+            sb.AppendLine("        $regPath = 'HKCU:\\Software\\Microsoft\\Office\\Word\\Addins\\ADD-in TTVB'");
+            sb.AppendLine("        if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }");
+            sb.AppendLine("        $uri = ([System.Uri]$vstoPath).AbsoluteUri + '|vstolocal'");
+            sb.AppendLine("        Set-ItemProperty -Path $regPath -Name 'Manifest' -Value $uri");
+            sb.AppendLine("        Set-ItemProperty -Path $regPath -Name 'Description' -Value 'ADD-in TTVB'");
+            sb.AppendLine("        Set-ItemProperty -Path $regPath -Name 'FriendlyName' -Value 'ADD-in TTVB'");
+            sb.AppendLine("        Set-ItemProperty -Path $regPath -Name 'LoadBehavior' -Type DWord -Value 3");
+            sb.AppendLine("    }");
+            sb.AppendLine("}");
+            sb.AppendLine("try { Start-Process -FilePath $wordExe } catch {}");
+            sb.AppendLine("Start-Sleep -Seconds 2");
+            sb.AppendLine("Remove-Item -LiteralPath $workDir -Recurse -Force -ErrorAction SilentlyContinue");
+            return sb.ToString();
+        }
+
+        private static string BuildInstallerUpdaterScript(
+            int wordPid,
+            string installerPath,
+            UpdatePackageKind kind,
+            string wordExePath,
+            string workDir)
+        {
+            string sInst = EscapePsSingleQuoted(installerPath);
+            string sWordExe = EscapePsSingleQuoted(string.IsNullOrWhiteSpace(wordExePath) ? "WINWORD.EXE" : wordExePath);
+            string sWork = EscapePsSingleQuoted(workDir);
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("$ErrorActionPreference = 'SilentlyContinue'");
+            sb.AppendLine($"$wordPid = {wordPid}");
+            sb.AppendLine($"$installer = '{sInst}'");
+            sb.AppendLine($"$wordExe = '{sWordExe}'");
+            sb.AppendLine($"$workDir = '{sWork}'");
+            sb.AppendLine();
+            AppendWaitForWordExit(sb);
+            sb.AppendLine("Start-Sleep -Milliseconds 600");
+            if (kind == UpdatePackageKind.MsiInstaller)
+            {
+                sb.AppendLine("$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList \"/i `\"$installer`\"\" -PassThru -Wait");
+            }
+            else
+            {
+                sb.AppendLine("$p = Start-Process -FilePath $installer -PassThru -Wait");
+            }
+            sb.AppendLine("try { Start-Process -FilePath $wordExe } catch {}");
+            sb.AppendLine("Start-Sleep -Seconds 2");
+            sb.AppendLine("Remove-Item -LiteralPath $workDir -Recurse -Force -ErrorAction SilentlyContinue");
+            return sb.ToString();
+        }
+
+        private static string BuildVstoUpdaterScript(
+            int wordPid,
+            string vstoPath,
+            string wordExePath,
+            string workDir)
+        {
+            string sVsto = EscapePsSingleQuoted(vstoPath);
+            string sWordExe = EscapePsSingleQuoted(string.IsNullOrWhiteSpace(wordExePath) ? "WINWORD.EXE" : wordExePath);
+            string sWork = EscapePsSingleQuoted(workDir);
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("$ErrorActionPreference = 'SilentlyContinue'");
+            sb.AppendLine($"$wordPid = {wordPid}");
+            sb.AppendLine($"$vsto = '{sVsto}'");
+            sb.AppendLine($"$wordExe = '{sWordExe}'");
+            sb.AppendLine($"$workDir = '{sWork}'");
+            sb.AppendLine();
+            AppendWaitForWordExit(sb);
+            sb.AppendLine("$vstoInstaller = Join-Path ${env:CommonProgramFiles} 'Microsoft Shared\\VSTO\\10.0\\VSTOInstaller.exe'");
+            sb.AppendLine("if (-not (Test-Path -LiteralPath $vstoInstaller)) { $vstoInstaller = Join-Path ${env:CommonProgramFiles(x86)} 'Microsoft Shared\\VSTO\\10.0\\VSTOInstaller.exe' }");
+            sb.AppendLine("if (Test-Path -LiteralPath $vstoInstaller) {");
+            sb.AppendLine("    Start-Process -FilePath $vstoInstaller -ArgumentList \"/i `\"$vsto`\"\" -Wait");
+            sb.AppendLine("} else {");
+            sb.AppendLine("    Start-Process -FilePath $vsto -Wait");
+            sb.AppendLine("}");
+            sb.AppendLine("try { Start-Process -FilePath $wordExe } catch {}");
+            sb.AppendLine("Start-Sleep -Seconds 2");
+            sb.AppendLine("Remove-Item -LiteralPath $workDir -Recurse -Force -ErrorAction SilentlyContinue");
+            return sb.ToString();
+        }
+
+        private static void AppendWaitForWordExit(StringBuilder sb)
+        {
+            sb.AppendLine("$deadline = (Get-Date).AddSeconds(90)");
+            sb.AppendLine("while ((Get-Date) -lt $deadline) {");
+            sb.AppendLine("    $proc = Get-Process -Id $wordPid -ErrorAction SilentlyContinue");
+            sb.AppendLine("    if (-not $proc) { break }");
+            sb.AppendLine("    Start-Sleep -Milliseconds 400");
+            sb.AppendLine("}");
+            sb.AppendLine("if (Get-Process -Id $wordPid -ErrorAction SilentlyContinue) { exit 1 }");
+        }
+
+        private static string EscapePsSingleQuoted(string value)
+        {
+            return (value ?? string.Empty).Replace("'", "''");
+        }
+
+        private static string TryGetManifestDirectoryFromRegistry()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(WordAddinRegSubKey, writable: false))
+                {
+                    if (key == null)
+                    {
+                        return null;
+                    }
+
+                    string manifest = key.GetValue("Manifest") as string;
+                    if (string.IsNullOrWhiteSpace(manifest))
+                    {
+                        return null;
+                    }
+
+                    int pipeIdx = manifest.IndexOf('|');
+                    if (pipeIdx > 0)
+                    {
+                        manifest = manifest.Substring(0, pipeIdx);
+                    }
+
+                    if (Uri.TryCreate(manifest, UriKind.Absolute, out Uri uri) && uri.IsFile)
+                    {
+                        return Path.GetDirectoryName(uri.LocalPath);
+                    }
+                    if (File.Exists(manifest))
+                    {
+                        return Path.GetDirectoryName(manifest);
+                    }
+                }
+            }
+            catch
+            {
+                // Bỏ qua nếu không đọc được registry
+            }
+            return null;
+        }
+
+        private static string ResolveFeedUrl(string configuredUrl)
+        {
+            string url = string.IsNullOrWhiteSpace(configuredUrl)
+                ? AddInConfig.DefaultUpdateFeedUrl
+                : configuredUrl.Trim();
+
+            if (Uri.TryCreate(url, UriKind.Absolute, out Uri uri) &&
+                string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase))
+            {
+                string[] segments = uri.AbsolutePath.Trim('/').Split('/');
+                if (segments.Length >= 2)
+                {
+                    string owner = segments[0];
+                    string repo = segments[1];
+                    if (repo.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
+                    {
+                        repo = repo.Substring(0, repo.Length - 4);
+                    }
+                    if (segments.Length == 2 || string.Equals(segments[2], "releases", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return $"https://api.github.com/repos/{owner}/{repo}/releases/latest";
+                    }
+                }
+            }
+
+            return url;
+        }
+
+        private static List<string> BuildCandidateUrls(string primaryUrl)
+        {
+            List<string> list = new List<string>();
+            if (string.IsNullOrWhiteSpace(primaryUrl))
+            {
+                return list;
+            }
+
+            if (Directory.Exists(primaryUrl))
+            {
+                list.Add(Path.Combine(primaryUrl, "version.json"));
+                return list;
+            }
+
+            list.Add(primaryUrl);
+
+            // Nếu là GitHub Releases API của repo, bổ sung fallback sang version.json trên GitHub raw nếu chưa tạo Release tag
+            if (Uri.TryCreate(primaryUrl, UriKind.Absolute, out Uri uri) &&
+                string.Equals(uri.Host, "api.github.com", StringComparison.OrdinalIgnoreCase))
+            {
+                string[] segs = uri.AbsolutePath.Trim('/').Split('/');
+                if (segs.Length >= 4 &&
+                    string.Equals(segs[0], "repos", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(segs[3], "releases", StringComparison.OrdinalIgnoreCase))
+                {
+                    string owner = segs[1];
+                    string repo = segs[2];
+                    list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/master/Deploy/version.json");
+                    list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/main/Deploy/version.json");
+                    list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/master/version.json");
+                    list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/main/version.json");
+                }
+            }
+
+            return list;
+        }
+
+        private static string FetchManifestContent(string source)
+        {
+            if (TryGetLocalPath(source, out string localPath))
+            {
+                if (Directory.Exists(localPath))
+                {
+                    localPath = Path.Combine(localPath, "version.json");
+                }
+                if (!File.Exists(localPath))
+                {
+                    throw new FileNotFoundException("Không tìm thấy file version.json tại nguồn đã cấu hình.", localPath);
+                }
+                return File.ReadAllText(localPath, Encoding.UTF8);
+            }
+
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(source);
+            req.Method = "GET";
+            req.UserAgent = UserAgentHeader;
+            req.Accept = GitHubAcceptHeader;
+            req.Timeout = 12000;
+            req.ReadWriteTimeout = 12000;
+
+            using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+            using (Stream stream = resp.GetResponseStream())
+            using (StreamReader reader = new StreamReader(stream ?? Stream.Null, Encoding.UTF8))
+            {
+                return reader.ReadToEnd();
+            }
+        }
+
+        private static bool TryParseUpdateManifest(
+            string json,
+            string sourceUrl,
+            out ParsedRelease parsed,
+            out string error)
+        {
+            parsed = null;
+            error = null;
+
+            string trimmed = (json ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(trimmed))
+            {
+                error = "Dữ liệu kiểm tra phiên bản bị rỗng.";
+                return false;
+            }
+
+            try
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(trimmed);
+
+                if (trimmed.StartsWith("[", StringComparison.Ordinal))
+                {
+                    DataContractJsonSerializer arrSer = new DataContractJsonSerializer(typeof(GitHubReleaseDto[]));
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                    {
+                        if (arrSer.ReadObject(ms) is GitHubReleaseDto[] releases && releases.Length > 0)
+                        {
+                            GitHubReleaseDto chosen = null;
+                            foreach (GitHubReleaseDto item in releases)
+                            {
+                                if (item != null && !item.draft && !item.prerelease)
+                                {
+                                    chosen = item;
+                                    break;
+                                }
+                            }
+                            return ConvertDto(chosen ?? releases[0], sourceUrl, out parsed, out error);
+                        }
+                    }
+                }
+                else
+                {
+                    DataContractJsonSerializer objSer = new DataContractJsonSerializer(typeof(GitHubReleaseDto));
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                    {
+                        if (objSer.ReadObject(ms) is GitHubReleaseDto dto)
+                        {
+                            return ConvertDto(dto, sourceUrl, out parsed, out error);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                error = $"Định dạng JSON nguồn cập nhật không hợp lệ: {ex.Message}";
+                return false;
+            }
+
+            error = "Không phân tích được thông tin phiên bản từ nguồn cập nhật.";
+            return false;
+        }
+
+        private static bool ConvertDto(
+            GitHubReleaseDto dto,
+            string sourceUrl,
+            out ParsedRelease parsed,
+            out string error)
+        {
+            parsed = null;
+            error = null;
+            if (dto == null)
+            {
+                error = "Chưa có bản phát hành nào trên máy chủ cập nhật.";
+                return false;
+            }
+
+            string versionText = FirstNonEmpty(dto.version, dto.latestVersion, dto.tag_name);
+            if (!TryParseVersion(versionText, out Version version))
+            {
+                error = $"Không đọc được số phiên bản hợp lệ từ '{versionText}'.";
+                return false;
+            }
+
+            string dlUrl = FirstNonEmpty(dto.downloadUrl, dto.url, dto.packageUrl);
+            string fileName = FirstNonEmpty(dto.fileName, string.Empty);
+            long size = dto.sizeBytes;
+
+            if (string.IsNullOrWhiteSpace(dlUrl) && dto.assets != null && dto.assets.Count > 0)
+            {
+                GitHubAssetDto bestAsset = PickBestAsset(dto.assets);
+                if (bestAsset != null)
+                {
+                    dlUrl = bestAsset.browser_download_url;
+                    fileName = bestAsset.name;
+                    size = bestAsset.size;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(dlUrl))
+            {
+                dlUrl = ResolveDownloadUrl(dlUrl, sourceUrl);
+                if (string.IsNullOrWhiteSpace(fileName))
+                {
+                    fileName = ExtractFileNameFromUrl(dlUrl);
+                }
+            }
+
+            parsed = new ParsedRelease
+            {
+                Version = version,
+                TagName = versionText,
+                Title = FirstNonEmpty(dto.name, dto.title, $"Phiên bản {version}"),
+                Notes = FirstNonEmpty(dto.releaseNotes, dto.notes, dto.changelog, dto.body),
+                DownloadUrl = dlUrl,
+                FileName = fileName,
+                SizeBytes = size,
+                Sha256 = FirstNonEmpty(dto.sha256, string.Empty),
+                HtmlUrl = FirstNonEmpty(dto.html_url, sourceUrl)
+            };
+            return true;
+        }
+
+        private static GitHubAssetDto PickBestAsset(List<GitHubAssetDto> assets)
+        {
+            GitHubAssetDto best = null;
+            int bestScore = -1;
+
+            foreach (GitHubAssetDto a in assets)
+            {
+                if (a == null || string.IsNullOrWhiteSpace(a.browser_download_url))
+                {
+                    continue;
+                }
+
+                string name = (a.name ?? string.Empty).ToLowerInvariant();
+                int score = 0;
+                if (name.EndsWith(".exe"))
+                {
+                    score = name.Contains("setup") || name.Contains("install") ? 100 : 90;
+                }
+                else if (name.EndsWith(".msi"))
+                {
+                    score = 80;
+                }
+                else if (name.EndsWith(".zip"))
+                {
+                    score = 70;
+                }
+                else if (name.EndsWith(".vsto"))
+                {
+                    score = 60;
+                }
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = a;
+                }
+            }
+
+            return best;
+        }
+
+        private static string ResolveDownloadUrl(string rawDownloadUrl, string sourceUrl)
+        {
+            if (Uri.TryCreate(rawDownloadUrl, UriKind.Absolute, out Uri abs) &&
+                (abs.Scheme == Uri.UriSchemeHttp || abs.Scheme == Uri.UriSchemeHttps || abs.IsFile))
+            {
+                return rawDownloadUrl;
+            }
+
+            if (Path.IsPathRooted(rawDownloadUrl))
+            {
+                return rawDownloadUrl;
+            }
+
+            if (TryGetLocalPath(sourceUrl, out string localManifestPath))
+            {
+                string dir = Directory.Exists(localManifestPath)
+                    ? localManifestPath
+                    : Path.GetDirectoryName(localManifestPath);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    return Path.Combine(dir, rawDownloadUrl);
+                }
+            }
+
+            if (Uri.TryCreate(sourceUrl, UriKind.Absolute, out Uri baseUri) &&
+                Uri.TryCreate(baseUri, rawDownloadUrl, out Uri combined))
+            {
+                return combined.AbsoluteUri;
+            }
+
+            return rawDownloadUrl;
+        }
+
+        private static bool TryGetLocalPath(string input, out string localPath)
+        {
+            localPath = null;
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                return false;
+            }
+
+            if (Uri.TryCreate(input, UriKind.Absolute, out Uri uri))
+            {
+                if (uri.IsFile)
+                {
+                    localPath = uri.LocalPath;
+                    return true;
+                }
+                return false;
+            }
+
+            if (Path.IsPathRooted(input))
+            {
+                localPath = input;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static string ExtractFileNameFromUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return string.Empty;
+            }
+            string noQuery = url.Split('?', '#')[0];
+            try
+            {
+                return Path.GetFileName(noQuery);
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        private static string CreateStagingDirectory()
+        {
+            string dir = Path.Combine(
+                Path.GetTempPath(),
+                "ADDinTTVB_Update_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+
+        private static string ComputeSha256Hex(string filePath)
+        {
+            using (SHA256 sha = SHA256.Create())
+            using (FileStream fs = File.OpenRead(filePath))
+            {
+                byte[] hash = sha.ComputeHash(fs);
+                StringBuilder sb = new StringBuilder(hash.Length * 2);
+                foreach (byte b in hash)
+                {
+                    sb.Append(b.ToString("x2"));
+                }
+                return sb.ToString();
+            }
+        }
+
+        private static void EnsureTlsSupport()
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |=
+                    SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+            }
+            catch
+            {
+                // Bỏ qua trên hệ thống không hỗ trợ enum mới hơn
+            }
+        }
+
+        private static string FormatNetworkError(Exception ex)
+        {
+            if (ex is WebException wex && wex.Response is HttpWebResponse httpResp)
+            {
+                if (httpResp.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return "Chưa tìm thấy gói phát hành trên máy chủ (HTTP 404). Hãy kiểm tra URL nguồn cập nhật hoặc đăng bản phát hành đầu tiên.";
+                }
+                return $"Máy chủ cập nhật phản hồi lỗi HTTP {(int)httpResp.StatusCode} ({httpResp.StatusDescription}).";
+            }
+            return ex?.Message ?? "Lỗi không xác định khi kiểm tra cập nhật.";
+        }
+
+        private static string FirstNonEmpty(params string[] candidates)
+        {
+            if (candidates == null)
+            {
+                return string.Empty;
+            }
+            foreach (string c in candidates)
+            {
+                if (!string.IsNullOrWhiteSpace(c))
+                {
+                    return c.Trim();
+                }
+            }
+            return string.Empty;
+        }
+
+        private sealed class ParsedRelease
+        {
+            public Version Version { get; set; }
+            public string TagName { get; set; }
+            public string Title { get; set; }
+            public string Notes { get; set; }
+            public string DownloadUrl { get; set; }
+            public string FileName { get; set; }
+            public long SizeBytes { get; set; }
+            public string Sha256 { get; set; }
+            public string HtmlUrl { get; set; }
+        }
+
+        [DataContract]
+        private sealed class GitHubReleaseDto
+        {
+            [DataMember] public string tag_name { get; set; }
+            [DataMember] public string name { get; set; }
+            [DataMember] public string body { get; set; }
+            [DataMember] public string html_url { get; set; }
+            [DataMember] public bool draft { get; set; }
+            [DataMember] public bool prerelease { get; set; }
+            [DataMember] public List<GitHubAssetDto> assets { get; set; }
+
+            // Trường mở rộng cho file version.json tự host (GitHub raw / NAS / LAN / Hosting)
+            [DataMember] public string version { get; set; }
+            [DataMember] public string latestVersion { get; set; }
+            [DataMember] public string title { get; set; }
+            [DataMember] public string releaseNotes { get; set; }
+            [DataMember] public string notes { get; set; }
+            [DataMember] public string changelog { get; set; }
+            [DataMember] public string downloadUrl { get; set; }
+            [DataMember] public string url { get; set; }
+            [DataMember] public string packageUrl { get; set; }
+            [DataMember] public string fileName { get; set; }
+            [DataMember] public long sizeBytes { get; set; }
+            [DataMember] public string sha256 { get; set; }
+        }
+
+        [DataContract]
+        private sealed class GitHubAssetDto
+        {
+            [DataMember] public string name { get; set; }
+            [DataMember] public string browser_download_url { get; set; }
+            [DataMember] public long size { get; set; }
+        }
+    }
+}
+

@@ -1,0 +1,20 @@
+﻿HƯỚNG DẪN CÀI ĐẶT ADD-IN CHUẨN HÓA VĂN BẢN (ADD-IN TTVB v1.0.0.0)
+Tác giả: Dược Phạm • IT Engineer
+========================================================================
+
+CÁCH 1 (KHUYÊN DÙNG - CÀI NHANH TRONG 3 GIÂY CHO MÁY CÁ NHÂN):
+1. Đóng toàn bộ cửa sổ Microsoft Word đang mở.
+2. Giải nén toàn bộ thư mục này ra máy (nếu đang ở dạng file .zip).
+3. Nhấp đúp chạy file: CaiDat_AddIn.bat
+4. Mở Microsoft Word lên, trên thanh công cụ sẽ xuất hiện 2 tab:
+   - Thể thức NĐ 30 (Dành cho cán bộ, giáo viên, cơ quan hành chính)
+   - Thể thức Đảng (36-HD) (Dành cho văn bản tổ chức Đảng)
+
+CÁCH 2 (DÙNG BỘ CÀI MICROSOFT VSTO TRONG THƯ MỤC ClickOnce_Setup):
+- Chạy ClickOnce_Setup\setup.exe nếu máy tính thiếu Visual Studio Tools for Office Runtime.
+
+GỠ CÀI ĐẶT:
+- Đóng Microsoft Word và chạy file: GoCaiDat_AddIn.bat
+
+CẬP NHẬT PHIÊN BẢN MỚI:
+- Sau khi cài theo Cách 1, khi có bản mới, nút "Cập nhật" trên thanh Ribbon Word sẽ tự đổi sang biểu tượng đám mây. Chỉ cần bấm vào đó để tải và nâng cấp tự động.
