@@ -267,13 +267,13 @@
             this.btnCapNhat.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnCapNhat_Click);
 
             // =========================================================================
-            // TAB 2: THỂ THỨC VĂN BẢN CỦA ĐẢNG (HƯỚNG DẪN 36-HD/VPTW)
+            // TAB 2: THỂ THỨC VĂN BẢN CỦA ĐẢNG (HƯỚNG DẪN 05-HD/VPTW - 27/5/2026)
             // =========================================================================
             this.tabDang.Groups.Add(this.grpDangChuanHoa);
             this.tabDang.Groups.Add(this.grpDangPageLayout);
             this.tabDang.Groups.Add(this.grpDangBieuMau);
             this.tabDang.Groups.Add(this.grpDangKiemTra);
-            this.tabDang.Label = "Thể thức Đảng (36-HD)";
+            this.tabDang.Label = "Thể thức Đảng (05-HD)";
             this.tabDang.Name = "tabDang";
 
             // grpDangChuanHoa
@@ -282,36 +282,36 @@
             this.grpDangChuanHoa.Items.Add(this.btnDangChuanHoaDoanVan);
             this.grpDangChuanHoa.Items.Add(this.btnDangDanhSoTrang);
             this.grpDangChuanHoa.Items.Add(this.btnDangChuanHoaBang);
-            this.grpDangChuanHoa.Label = "Chuẩn hóa Đảng 36-HD";
+            this.grpDangChuanHoa.Label = "Chuẩn hóa Đảng 05-HD";
             this.grpDangChuanHoa.Name = "grpDangChuanHoa";
 
             this.btnDangChuanHoaTatCa.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;
             this.btnDangChuanHoaTatCa.Label = "Chuẩn hóa toàn bộ";
             this.btnDangChuanHoaTatCa.Name = "btnDangChuanHoaTatCa";
             this.btnDangChuanHoaTatCa.ShowImage = true;
-            this.btnDangChuanHoaTatCa.ScreenTip = "Chuẩn hóa toàn bộ văn bản Đảng (Hướng dẫn 36-HD/VPTW)";
-            this.btnDangChuanHoaTatCa.SuperTip = "Dọn phông cũ, khoảng trắng, chuẩn hóa A4, bảng, đoạn văn (14-15pt, thụt 1cm, giãn >=18pt), số trang và rà soát chuẩn 36-HD/VPTW.";
+            this.btnDangChuanHoaTatCa.ScreenTip = "Chuẩn hóa toàn bộ văn bản Đảng (Hướng dẫn 05-HD/VPTW - 27/5/2026)";
+            this.btnDangChuanHoaTatCa.SuperTip = "Dọn phông cũ, khoảng trắng, chuẩn hóa A4, bảng, đoạn văn (14-15pt, thụt 10mm, giãn 18-22pt), số trang và rà soát chuẩn 05-HD/VPTW.";
             this.btnDangChuanHoaTatCa.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangChuanHoaTatCa_Click);
 
             this.btnDangChuanHoaTrang.Label = "Khổ A4 && Lề";
             this.btnDangChuanHoaTrang.Name = "btnDangChuanHoaTrang";
             this.btnDangChuanHoaTrang.ShowImage = true;
-            this.btnDangChuanHoaTrang.ScreenTip = "Chuẩn hóa khổ A4 & lề văn bản Đảng (36-HD/VPTW)";
+            this.btnDangChuanHoaTrang.ScreenTip = "Chuẩn hóa khổ A4 & lề văn bản Đảng (05-HD/VPTW)";
             this.btnDangChuanHoaTrang.SuperTip = "Đặt khổ A4 và lề chuẩn Đảng (Trên 20, Dưới 20, Trái 30, Phải 15 mm; hỗ trợ lề đối xứng in 2 mặt).";
             this.btnDangChuanHoaTrang.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangChuanHoaTrang_Click);
 
             this.btnDangChuanHoaDoanVan.Label = "Đoạn văn";
             this.btnDangChuanHoaDoanVan.Name = "btnDangChuanHoaDoanVan";
             this.btnDangChuanHoaDoanVan.ShowImage = true;
-            this.btnDangChuanHoaDoanVan.ScreenTip = "Chuẩn hóa đoạn văn nội dung văn bản Đảng";
-            this.btnDangChuanHoaDoanVan.SuperTip = "Đặt Times New Roman 14-15pt, thụt đầu dòng 1.0cm, giãn dòng cố định >=18pt, bảo vệ Kính gửi, Nơi nhận (gạch chân), *, -----.";
+            this.btnDangChuanHoaDoanVan.ScreenTip = "Chuẩn hóa đoạn văn nội dung văn bản Đảng (05-HD/VPTW)";
+            this.btnDangChuanHoaDoanVan.SuperTip = "Đặt Times New Roman 14-15pt, thụt đầu dòng 10mm (1.0cm), giãn dòng cố định 18-22pt, bảo vệ Kính gửi, Kính trình, Nơi nhận (gạch chân), *, -----.";
             this.btnDangChuanHoaDoanVan.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangChuanHoaDoanVan_Click);
 
             this.btnDangDanhSoTrang.Label = "Số trang";
             this.btnDangDanhSoTrang.Name = "btnDangDanhSoTrang";
             this.btnDangDanhSoTrang.ShowImage = true;
             this.btnDangDanhSoTrang.ScreenTip = "Tùy chọn & Đánh số trang Đảng (5 lựa chọn)";
-            this.btnDangDanhSoTrang.SuperTip = "Mở hộp thoại chọn 5 kiểu đánh số trang (Giữa trên chuẩn 36-HD, Phải trên, Giữa dưới, Phải dưới, hoặc Gỡ số trang), ẩn trang đầu & số bắt đầu.";
+            this.btnDangDanhSoTrang.SuperTip = "Mở hộp thoại chọn 5 kiểu đánh số trang (Giữa trên chuẩn 05-HD, Phải trên, Giữa dưới, Phải dưới, hoặc Gỡ số trang), ẩn trang đầu & số bắt đầu.";
             this.btnDangDanhSoTrang.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangDanhSoTrang_Click);
 
             this.btnDangChuanHoaBang.Label = "Bảng biểu";
@@ -370,8 +370,8 @@
             this.btnDangChenTieuDe.Label = "Tiêu đề && Mẫu Đảng";
             this.btnDangChenTieuDe.Name = "btnDangChenTieuDe";
             this.btnDangChenTieuDe.ShowImage = true;
-            this.btnDangChenTieuDe.ScreenTip = "Chèn ĐẢNG CỘNG SẢN VIỆT NAM & Tạo mẫu 36-HD/VPTW";
-            this.btnDangChenTieuDe.SuperTip = "Chèn tiêu đề ĐẢNG CỘNG SẢN VIỆT NAM, dấu *, Số -LOẠI/CƠQUAN, ----- hoặc sinh khung văn bản Đảng hoàn chỉnh.";
+            this.btnDangChenTieuDe.ScreenTip = "Chèn ĐẢNG CỘNG SẢN VIỆT NAM & Tạo mẫu 05-HD/VPTW";
+            this.btnDangChenTieuDe.SuperTip = "Chèn tiêu đề ĐẢNG CỘNG SẢN VIỆT NAM, dấu *, Số -LOẠI/CƠQUAN, ----- hoặc sinh khung văn bản Đảng (kể cả dấu Bản sao văn bản Phụ lục 3).";
             this.btnDangChenTieuDe.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangChenTieuDe_Click);
 
             this.btnDangChenChuKyNoiNhan.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;
@@ -379,7 +379,7 @@
             this.btnDangChenChuKyNoiNhan.Name = "btnDangChenChuKyNoiNhan";
             this.btnDangChenChuKyNoiNhan.ShowImage = true;
             this.btnDangChenChuKyNoiNhan.ScreenTip = "Chèn khối Nơi nhận (gạch chân) & Ký tên Đảng";
-            this.btnDangChenChuKyNoiNhan.SuperTip = "Chèn khối Nơi nhận (14pt đứng gạch chân, - Lưu ... .) và Quyền hạn/Chức vụ/Họ tên chuẩn 36-HD/VPTW.";
+            this.btnDangChenChuKyNoiNhan.SuperTip = "Chèn khối Nơi nhận (14pt đứng gạch chân, kết thúc ';', - Lưu ... .) và Quyền hạn/Chức vụ/Họ tên chuẩn 05-HD/VPTW.";
             this.btnDangChenChuKyNoiNhan.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangChenChuKyNoiNhan_Click);
 
             this.btnDangCongCuChu.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;
@@ -407,19 +407,19 @@
             this.btnDangKiemTraChinhTa.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangKiemTraChinhTa_Click);
 
             this.btnDangKiemTraTheThuc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;
-            this.btnDangKiemTraTheThuc.Label = "Kiểm tra 36-HD";
+            this.btnDangKiemTraTheThuc.Label = "Kiểm tra 05-HD";
             this.btnDangKiemTraTheThuc.Name = "btnDangKiemTraTheThuc";
             this.btnDangKiemTraTheThuc.ShowImage = true;
-            this.btnDangKiemTraTheThuc.ScreenTip = "Kiểm tra lỗi thể thức Đảng theo Hướng dẫn 36-HD/VPTW";
-            this.btnDangKiemTraTheThuc.SuperTip = "Quét lỗi khổ giấy, lề, số trang, ĐẢNG CỘNG SẢN VIỆT NAM, dấu *, số ký hiệu không dấu ':', dấu -----, Căn cứ dấu ',' và giãn dòng >=18pt.";
+            this.btnDangKiemTraTheThuc.ScreenTip = "Kiểm tra lỗi thể thức Đảng theo Hướng dẫn 05-HD/VPTW (27/5/2026)";
+            this.btnDangKiemTraTheThuc.SuperTip = "Quét lỗi khổ A4, lề, số trang, ĐẢNG CỘNG SẢN VIỆT NAM, dấu *, số <10 có số 0, QĐ thống nhất, dấu -----, Căn cứ (- ... .), Nơi nhận (;) và giãn dòng 18-22pt.";
             this.btnDangKiemTraTheThuc.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangKiemTraTheThuc_Click);
 
             this.btnDangCaiDat.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;
             this.btnDangCaiDat.Label = "Cấu hình Đảng";
             this.btnDangCaiDat.Name = "btnDangCaiDat";
             this.btnDangCaiDat.ShowImage = true;
-            this.btnDangCaiDat.ScreenTip = "Cấu hình tổ chức Đảng & thông số 36-HD/VPTW";
-            this.btnDangCaiDat.SuperTip = "Quản lý đơn vị khối Đảng (Chi bộ/Đảng ủy), xem trước trang A4 Đảng, lề/giãn dòng 36-HD và sao lưu cấu hình.";
+            this.btnDangCaiDat.ScreenTip = "Cấu hình tổ chức Đảng & thông số 05-HD/VPTW";
+            this.btnDangCaiDat.SuperTip = "Quản lý đơn vị khối Đảng (Chi bộ/Đảng ủy), xem trước trang A4 Đảng, lề/giãn dòng 05-HD và sao lưu cấu hình.";
             this.btnDangCaiDat.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDangCaiDat_Click);
 
             this.btnDangCapNhat.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;

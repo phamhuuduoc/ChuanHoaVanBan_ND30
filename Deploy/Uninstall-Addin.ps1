@@ -16,6 +16,16 @@ if (Test-Path $regPath) {
     Write-Host "Da xoa dang ky Add-in khoi Word." -ForegroundColor Yellow
 }
 
+$inclusionBase = 'HKCU:\Software\Microsoft\VSTO\Security\Inclusion'
+if (Test-Path $inclusionBase) {
+    Get-ChildItem -Path $inclusionBase -ErrorAction SilentlyContinue | ForEach-Object {
+        $url = (Get-ItemProperty -Path $_.PSPath -Name 'Url' -ErrorAction SilentlyContinue).Url
+        if ($url -and $url -match 'ADD-in(%20| )TTVB\.vsto') {
+            Remove-Item -Path $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 $targetDir = Join-Path $env:LocalAppData 'ADD-in TTVB'
 if (Test-Path $targetDir) {
     Remove-Item -LiteralPath $targetDir -Recurse -Force
@@ -23,4 +33,3 @@ if (Test-Path $targetDir) {
 }
 
 Write-Host "Da go cai dat ADD-in TTVB hoan tat." -ForegroundColor Green
-

@@ -207,22 +207,22 @@ namespace ADD_in_TTVB
         public float BodyLineSpacing { get; set; } = 1.3f;
 
         // =========================================================================
-        // 2. THÔNG SỐ RIÊNG CHO VĂN BẢN CỦA ĐẢNG (HƯỚNG DẪN 36-HD/VPTW)
+        // 2. THÔNG SỐ RIÊNG CHO VĂN BẢN CỦA ĐẢNG (HƯỚNG DẪN 05-HD/VPTW - 27/5/2026)
         // =========================================================================
 
         /// <summary>
-        /// Hướng dẫn 36-HD/VPTW (Phụ lục 3): Nội dung văn bản Đảng 14–15pt (mặc định 14pt).
+        /// Hướng dẫn 05-HD/VPTW (Phụ lục 2): Nội dung văn bản Đảng 14–15pt (mặc định 14pt).
         /// </summary>
         public float PartyBodyFontSize { get; set; } = 14f;
 
         /// <summary>
-        /// Hướng dẫn 36-HD/VPTW (Mục 1.6.2): Giãn dòng tối thiểu 18pt (Exactly).
+        /// Hướng dẫn 05-HD/VPTW (Mục I.6.2.2): Giãn dòng từ 18pt đến 22pt (Exactly).
         /// </summary>
         public float PartyLineSpacingPt { get; set; } = 18f;
 
         /// <summary>
-        /// Lề trang đứng văn bản Đảng (mm) theo Mục 1.2 Hướng dẫn 36-HD/VPTW:
-        /// Trên 20–25mm, Dưới 20–25mm, Trái 30–35mm, Phải 15–20mm (mặc định 20/20/30/15).
+        /// Lề trang đứng văn bản Đảng (mm) theo Mục IV.4.1 Hướng dẫn 05-HD/VPTW:
+        /// Trên 20mm, Dưới 20mm, Trái 30mm, Phải 15mm.
         /// </summary>
         public float PartyTopMarginMm { get; set; } = 20f;
         public float PartyBottomMarginMm { get; set; } = 20f;
@@ -230,7 +230,7 @@ namespace ADD_in_TTVB
         public float PartyRightMarginMm { get; set; } = 15f;
 
         /// <summary>
-        /// In 2 mặt lề đối xứng cho văn bản Đảng (Mục 1.2 Hướng dẫn 36-HD/VPTW).
+        /// In 2 mặt lề đối xứng cho văn bản Đảng (Mục IV.4.2 Hướng dẫn 05-HD/VPTW: mặt sau Trái 15mm, Phải 30mm).
         /// </summary>
         public bool PartyMirrorMargins { get; set; } = false;
 
@@ -591,7 +591,7 @@ namespace ADD_in_TTVB
                 BodyLineSpacing = 1.3f;
             }
 
-            // Đảng 36-HD/VPTW
+            // Đảng 05-HD/VPTW (27/5/2026)
             PartyTopMarginMm = Clamp(PartyTopMarginMm, 20f, 25f, 20f);
             PartyBottomMarginMm = Clamp(PartyBottomMarginMm, 20f, 25f, 20f);
             PartyLeftMarginMm = Clamp(PartyLeftMarginMm, 30f, 35f, 30f);
@@ -604,9 +604,9 @@ namespace ADD_in_TTVB
             {
                 PartyBodyFontSize = 14f;
             }
-            if (PartyLineSpacingPt < 18f || PartyLineSpacingPt > 24f)
+            if (PartyLineSpacingPt < 18f || PartyLineSpacingPt > 22f)
             {
-                PartyLineSpacingPt = 18f;
+                PartyLineSpacingPt = Clamp(PartyLineSpacingPt, 18f, 22f, 18f);
             }
 
             if (string.IsNullOrWhiteSpace(UpdateFeedUrl))

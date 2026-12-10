@@ -862,7 +862,7 @@ namespace ADD_in_TTVB
             if (foundPartyTitle)
             {
                 issues.Add(new AuditIssue(AuditSeverity.Warning, "Nhầm chuẩn văn bản",
-                    "Văn bản có tiêu đề \"ĐẢNG CỘNG SẢN VIỆT NAM\" — đây là văn bản của Đảng, hãy dùng tab \"Thể thức Đảng (36-HD)\" để kiểm tra và chuẩn hóa đúng Hướng dẫn 36-HD/VPTW."));
+                    "Văn bản có tiêu đề \"ĐẢNG CỘNG SẢN VIỆT NAM\" — đây là văn bản của Đảng, hãy dùng tab \"Thể thức Đảng (05-HD)\" để kiểm tra và chuẩn hóa đúng Hướng dẫn 05-HD/VPTW (27/5/2026)."));
             }
 
             // Kiểm tra dấu câu cuối các dòng Căn cứ

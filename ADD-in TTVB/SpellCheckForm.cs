@@ -28,7 +28,7 @@ namespace ADD_in_TTVB
             StandardMode = mode;
 
             bool isParty = StandardMode == DocumentStandardMode.Dang36HD;
-            string stdLabel = isParty ? "Đảng 36-HD" : "NĐ 30";
+            string stdLabel = isParty ? "Đảng 05-HD" : "NĐ 30";
 
             Text = $"Kiểm tra chính tả tiếng Việt & Viết hoa ({stdLabel})";
             StartPosition = FormStartPosition.CenterScreen;

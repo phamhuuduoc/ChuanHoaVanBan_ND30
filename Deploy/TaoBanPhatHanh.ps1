@@ -1,6 +1,6 @@
 ﻿param(
     [string]$Version = "",
-    [string]$ReleaseNotes = "Phát hành gói cài đặt Add-in TTVB (Nghị định 30/2020/NĐ-CP & Đảng 36-HD/VPTW) - Dược Phạm • IT Engineer.",
+    [string]$ReleaseNotes = "Phát hành gói cài đặt Add-in TTVB (Nghị định 30/2020/NĐ-CP & Đảng 05-HD/VPTW ngày 27/5/2026) - Được Phạm • IT Engineer.",
     [string]$DownloadBaseUrl = "https://github.com/phamhuuduoc/ChuanHoaVanBan_ND30/releases/download"
 )
 
@@ -19,7 +19,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
         $Version = $Matches[1]
     }
     else {
-        $Version = '1.0.0.0'
+        $Version = '1.0.1.0'
     }
 }
 else {
@@ -29,6 +29,13 @@ else {
     $asmContent = $asmContent -replace 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$Version`")"
     $asmContent = $asmContent -replace 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$Version`")"
     [System.IO.File]::WriteAllText($assemblyInfoPath, $asmContent, (New-Object System.Text.UTF8Encoding($true)))
+}
+
+# Dong bo ApplicationVersion trong .csproj de ClickOnce khop phien ban
+$csprojRaw = Get-Content -LiteralPath $csprojPath -Raw -Encoding UTF8
+$csprojUpdated = $csprojRaw -replace '<ApplicationVersion>[^<]+</ApplicationVersion>', "<ApplicationVersion>$Version</ApplicationVersion>"
+if ($csprojUpdated -ne $csprojRaw) {
+    [System.IO.File]::WriteAllText($csprojPath, $csprojUpdated, (New-Object System.Text.UTF8Encoding($true)))
 }
 
 # 2. Tim MSBuild
@@ -42,14 +49,16 @@ if (-not $msbuild) {
     Write-Error "Khong tim thay MSBuild.exe"
 }
 
-# 3. Rebuild Release & Publish VSTO ClickOnce
-& $msbuild $csprojPath /p:Configuration=Release /t:Rebuild /v:minimal
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Build Release that bai."
+# 3. Don truoc thu muc app.publish / publish tranh loi lock MSB3231 roi Build + Publish Release
+$releaseAppPublish = Join-Path $projDir 'bin\Release\app.publish'
+if (Test-Path -LiteralPath $releaseAppPublish) {
+    cmd.exe /c "rmdir /s /q `"$releaseAppPublish`"" 2>$null | Out-Null
+}
+$publishDir = Join-Path $projDir 'publish'
+if (Test-Path -LiteralPath $publishDir) {
+    cmd.exe /c "rmdir /s /q `"$publishDir`"" 2>$null | Out-Null
 }
 
-$publishDir = Join-Path $projDir 'publish'
-if (Test-Path $publishDir) { Remove-Item -LiteralPath $publishDir -Recurse -Force }
 Push-Location $projDir
 try {
     & $msbuild 'ADD-in TTVB.csproj' /p:Configuration=Release /t:Publish "/p:ApplicationVersion=$Version" /v:minimal
@@ -108,7 +117,19 @@ foreach ($f in $filesToPack) {
     }
 }
 
-# Kem ban ClickOnce Publish (setup.exe + .vsto + Application Files) lam phuong an du phong
+# Trich xuat chung chi cong khai (.cer) tu manifest .vsto de dinh kem vao goi cai dat
+$vstoForCert = Join-Path $addInFilesDir 'ADD-in TTVB.vsto'
+$cerDest = Join-Path $installerDir 'ADD-in_TTVB_ChungChi.cer'
+if (Test-Path -LiteralPath $vstoForCert) {
+    [xml]$vXml = Get-Content -LiteralPath $vstoForCert -Encoding UTF8
+    $cNode = $vXml.SelectSingleNode('//*[local-name()="X509Certificate"]')
+    if ($cNode -and -not [string]::IsNullOrWhiteSpace($cNode.InnerText)) {
+        $cerBytes = [Convert]::FromBase64String($cNode.InnerText.Trim())
+        [System.IO.File]::WriteAllBytes($cerDest, $cerBytes)
+    }
+}
+
+# Kem ban ClickOnce Publish (setup.exe + .vsto + Application Files + script cai dat tin cay)
 $clickOnceDir = Join-Path $installerDir 'ClickOnce_Setup'
 New-Item -ItemType Directory -Path $clickOnceDir -Force | Out-Null
 $appPublishFallback = Join-Path $releaseBin 'app.publish'
@@ -119,6 +140,19 @@ elseif (Test-Path (Join-Path $appPublishFallback 'ADD-in TTVB.vsto')) {
     Copy-Item -Path (Join-Path $appPublishFallback '*') -Destination $clickOnceDir -Recurse -Force
 }
 
+if (Test-Path -LiteralPath $cerDest) {
+    Copy-Item -LiteralPath $cerDest -Destination (Join-Path $clickOnceDir 'ADD-in_TTVB_ChungChi.cer') -Force
+}
+
+$clickOnceBat = @"
+@echo off
+title Cai dat ADD-in TTVB (ClickOnce Tin cay)
+chcp 65001 >nul
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\Install-Addin.ps1" -UseClickOnce
+pause
+"@
+[System.IO.File]::WriteAllText((Join-Path $clickOnceDir 'CaiDat_ClickOnce_TinCay.bat'), $clickOnceBat, [System.Text.Encoding]::ASCII)
+
 Copy-Item -LiteralPath (Join-Path $deployDir 'CaiDat_AddIn.bat') -Destination $installerDir -Force
 Copy-Item -LiteralPath (Join-Path $deployDir 'Install-Addin.ps1') -Destination $installerDir -Force
 Copy-Item -LiteralPath (Join-Path $deployDir 'GoCaiDat_AddIn.bat') -Destination $installerDir -Force
@@ -126,31 +160,36 @@ Copy-Item -LiteralPath (Join-Path $deployDir 'Uninstall-Addin.ps1') -Destination
 
 $readmeText = @"
 HƯỚNG DẪN CÀI ĐẶT ADD-IN CHUẨN HÓA VĂN BẢN (ADD-IN TTVB v$Version)
-Tác giả: Dược Phạm • IT Engineer
+Tác giả: Được Phạm • IT Engineer
 ========================================================================
 
-CÁCH 1 (KHUYÊN DÙNG - CÀI NHANH TRONG 3 GIÂY CHO MÁY CÁ NHÂN):
+CÁCH 1 (KHUYÊN DÙNG - CÀI ĐẶT NHANH VÀ TỰ TIN CẬY CHỨNG CHỈ):
 1. Đóng toàn bộ cửa sổ Microsoft Word đang mở.
-2. Giải nén toàn bộ thư mục này ra máy (nếu đang ở dạng file .zip).
+2. Giải nén toàn bộ file .zip ra một thư mục trên máy (ví dụ: C:\ADD-in_TTVB).
 3. Nhấp đúp chạy file: CaiDat_AddIn.bat
+   (Hoặc nhấp chuột phải -> "Run as administrator" để không hiện hộp thoại hỏi chứng chỉ).
+   Nếu Windows có hỏi xác nhận cài chứng chỉ tin cậy ("Security Warning"), bấm YES / CÓ.
 4. Mở Microsoft Word lên, trên thanh công cụ sẽ xuất hiện 2 tab:
-   - Thể thức NĐ 30 (Dành cho cán bộ, giáo viên, cơ quan hành chính)
-   - Thể thức Đảng (36-HD) (Dành cho văn bản tổ chức Đảng)
+   - Thể thức NĐ 30 (Dành cho văn bản hành chính, cơ quan, trường học)
+   - Thể thức Đảng (05-HD) (Dành cho văn bản của Đảng theo Hướng dẫn 05-HD/VPTW)
 
-CÁCH 2 (DÙNG BỘ CÀI MICROSOFT VSTO TRONG THƯ MỤC ClickOnce_Setup):
-- Chạy ClickOnce_Setup\setup.exe nếu máy tính thiếu Visual Studio Tools for Office Runtime.
+LƯU Ý QUAN TRỌNG VỀ LỖI "...certificate or its location is not trusted":
+- Không nhấp đúp trực tiếp vào ClickOnce_Setup\ADD-in TTVB.vsto khi máy chưa cài chứng chỉ tin cậy!
+- Nếu vẫn muốn cài theo kiểu ClickOnce của Microsoft, hãy chạy:
+  ClickOnce_Setup\CaiDat_ClickOnce_TinCay.bat (script sẽ tự gỡ chặn file tải về & cài chứng chỉ trước khi chạy .vsto).
 
 GỠ CÀI ĐẶT:
 - Đóng Microsoft Word và chạy file: GoCaiDat_AddIn.bat
 
 CẬP NHẬT PHIÊN BẢN MỚI:
-- Sau khi cài theo Cách 1, khi có bản mới, nút "Cập nhật" trên thanh Ribbon Word sẽ tự đổi sang biểu tượng đám mây. Chỉ cần bấm vào đó để tải và nâng cấp tự động.
+- Sau khi cài, khi có bản mới, bấm nút "Cập nhật" trên thanh Ribbon Word để tải và nâng cấp tự động.
 "@
 [System.IO.File]::WriteAllText((Join-Path $installerDir 'HuongDan_CaiDat.txt'), $readmeText, (New-Object System.Text.UTF8Encoding($true)))
 
+# Nen noi dung ben trong $installerDir de tranh tao thu muc long nhau khi user chon Extract All
 $installerZipPath = Join-Path $outDir "$installerDirName.zip"
 if (Test-Path $installerZipPath) { Remove-Item -LiteralPath $installerZipPath -Force }
-Compress-Archive -Path $installerDir -DestinationPath $installerZipPath -Force
+Compress-Archive -Path (Join-Path $installerDir '*') -DestinationPath $installerZipPath -Force
 
 # 5. Xuat file version.json cho tinh nang tu dong cap nhat
 $sha256 = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()

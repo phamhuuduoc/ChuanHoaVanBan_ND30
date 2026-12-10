@@ -28,7 +28,7 @@ namespace ADD_in_TTVB
             _mode = mode;
 
             bool isParty = _mode == DocumentStandardMode.Dang36HD;
-            string stdTitle = isParty ? "Hướng dẫn 36-HD/VPTW (Đảng)" : "Nghị định 30/2020/NĐ-CP";
+            string stdTitle = isParty ? "Hướng dẫn 05-HD/VPTW (Đảng)" : "Nghị định 30/2020/NĐ-CP";
 
             Text = $"Kiểm tra thể thức văn bản theo {stdTitle}";
             StartPosition = FormStartPosition.CenterScreen;
@@ -145,7 +145,7 @@ namespace ADD_in_TTVB
             }
             _listView.EndUpdate();
 
-            string stdShort = _mode == DocumentStandardMode.Dang36HD ? "Đảng 36-HD/VPTW" : "NĐ 30/2020/NĐ-CP";
+            string stdShort = _mode == DocumentStandardMode.Dang36HD ? "Đảng 05-HD/VPTW" : "NĐ 30/2020/NĐ-CP";
             _lblSummary.Text = errors == 0 && warnings == 0
                 ? $"✓ Văn bản đạt tất cả tiêu chí kiểm tra thể thức {stdShort}."
                 : $"Tìm thấy {errors} lỗi, {warnings} cảnh báo. Nhấp đúp vào dòng có số đoạn để xem trên Word.";
@@ -177,7 +177,7 @@ namespace ADD_in_TTVB
 
             Word.Document doc = _app.ActiveDocument;
             bool isParty = _mode == DocumentStandardMode.Dang36HD;
-            string stdLabel = isParty ? "Đảng 36-HD" : "NĐ 30";
+            string stdLabel = isParty ? "Đảng 05-HD" : "NĐ 30";
             DocumentStandardizer.RunInUndoTransaction(_app, $"Khắc phục lỗi thể thức {stdLabel}", () =>
             {
                 if (isParty)
@@ -206,7 +206,7 @@ namespace ADD_in_TTVB
         {
             StringBuilder sb = new StringBuilder();
             string stdHeader = _mode == DocumentStandardMode.Dang36HD
-                ? "HƯỚNG DẪN 36-HD/VPTW (ĐẢNG)"
+                ? "HƯỚNG DẪN 05-HD/VPTW (ĐẢNG)"
                 : "NĐ 30/2020/NĐ-CP";
             sb.AppendLine($"BÁO CÁO KIỂM TRA THỂ THỨC {stdHeader}:");
             foreach (AuditIssue issue in _issues)

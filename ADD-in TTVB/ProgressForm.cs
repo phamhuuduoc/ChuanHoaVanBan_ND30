@@ -5,7 +5,7 @@ using System.Windows.Forms;
 namespace ADD_in_TTVB
 {
     /// <summary>
-    /// Hộp thoại tiến trình từng bước khi thực hiện "Chuẩn hóa toàn bộ" theo NĐ 30 hoặc Đảng 36-HD/VPTW.
+    /// Hộp thoại tiến trình từng bước khi thực hiện "Chuẩn hóa toàn bộ" theo NĐ 30 hoặc Đảng 05-HD/VPTW.
     /// </summary>
     internal sealed class ProgressForm : Form
     {
@@ -21,7 +21,7 @@ namespace ADD_in_TTVB
             _stepTitles = new[]
             {
                 "1. Dọn phông chữ cũ & khoảng trắng",
-                isParty ? "2. Khổ A4 & lề trang Đảng 36-HD" : "2. Khổ giấy A4 & lề trang NĐ 30",
+                isParty ? "2. Khổ A4 & lề trang Đảng 05-HD" : "2. Khổ giấy A4 & lề trang NĐ 30",
                 "3. Bảng biểu dữ liệu",
                 "4. Kính gửi, Nơi nhận & Tiêu đề",
                 "5. Nội dung văn bản chính",
@@ -29,7 +29,7 @@ namespace ADD_in_TTVB
             };
 
             Text = isParty
-                ? "Đang chuẩn hóa thể thức văn bản Đảng (36-HD/VPTW)"
+                ? "Đang chuẩn hóa thể thức văn bản Đảng (05-HD/VPTW)"
                 : "Đang chuẩn hóa thể thức văn bản (NĐ 30)";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             ControlBox = false;
@@ -41,10 +41,10 @@ namespace ADD_in_TTVB
             BrandingHelper.ApplyFormBranding(this);
 
             string defaultSubtitle = isParty
-                ? "Áp dụng quy chuẩn Hướng dẫn 36-HD/VPTW (Văn bản của Đảng)"
+                ? "Áp dụng quy chuẩn Hướng dẫn 05-HD/VPTW ngày 27/5/2026 (Văn bản của Đảng)"
                 : "Áp dụng quy chuẩn Nghị định 30/2020/NĐ-CP";
             Panel banner = BrandingHelper.CreateHeaderBanner(
-                isParty ? "Đang chuẩn hóa văn bản Đảng (36-HD/VPTW)" : "Đang chuẩn hóa văn bản (NĐ 30)",
+                isParty ? "Đang chuẩn hóa văn bản Đảng (05-HD/VPTW)" : "Đang chuẩn hóa văn bản (NĐ 30)",
                 string.IsNullOrWhiteSpace(documentTitle) ? defaultSubtitle : documentTitle);
 
             Panel body = new Panel

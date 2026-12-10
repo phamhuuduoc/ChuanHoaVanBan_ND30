@@ -46,7 +46,7 @@ namespace ADD_in_TTVB
             AgencyProfile ap = config.GetActiveProfile(_mode);
 
             Text = isParty
-                ? "Chèn Tiêu đề & Tạo văn bản mẫu Đảng (36-HD/VPTW)"
+                ? "Chèn Tiêu đề & Tạo văn bản mẫu Đảng (05-HD/VPTW)"
                 : "Chèn Quốc hiệu & Tạo văn bản mẫu (Phụ lục I & III NĐ 30)";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -58,9 +58,9 @@ namespace ADD_in_TTVB
 
             Panel banner = BrandingHelper.CreateHeaderBanner(
                 isParty
-                    ? "Tạo phần đầu & Biểu mẫu văn bản Đảng (36-HD/VPTW)"
+                    ? "Tạo phần đầu & Biểu mẫu văn bản Đảng (05-HD/VPTW)"
                     : "Tạo phần đầu & Biểu mẫu Nghị định 30/2020/NĐ-CP",
-                $"Chuẩn: {(isParty ? "Đảng (36-HD/VPTW)" : "Chính quyền (NĐ 30)")} • Đơn vị: {ap.IssuerAgencyName} ({ap.AgencyAbbreviation})");
+                $"Chuẩn: {(isParty ? "Đảng (05-HD/VPTW - 27/5/2026)" : "Chính quyền (NĐ 30)")} • Đơn vị: {ap.IssuerAgencyName} ({ap.AgencyAbbreviation})");
 
             TableLayoutPanel layout = new TableLayoutPanel
             {
@@ -80,9 +80,9 @@ namespace ADD_in_TTVB
             if (isParty)
             {
                 _cboMode.Items.Add("Chỉ chèn phần đầu (ĐẢNG CỘNG SẢN VIỆT NAM, Số & Tên loại)");
-                _cboMode.Items.Add("Tạo khung văn bản Đảng hoàn chỉnh (36-HD/VPTW)");
+                _cboMode.Items.Add("Tạo khung văn bản Đảng hoàn chỉnh (05-HD/VPTW)");
                 _cboMode.Items.Add("Chèn khung Phụ lục văn bản Đảng");
-                _cboMode.Items.Add("Chèn khung Bản sao giấy (SAO Y BẢN CHÍNH / TRÍCH SAO / SAO LỤC)");
+                _cboMode.Items.Add("Chèn khung Bản sao văn bản (Mẫu dấu Phụ lục 3 - 05-HD/VPTW)");
             }
             else
             {

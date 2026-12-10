@@ -63,7 +63,7 @@ namespace ADD_in_TTVB
             _fontSize = fontSize;
 
             bool isParty = mode == DocumentStandardMode.Dang36HD;
-            string stdTitle = isParty ? "Đảng 36-HD/VPTW" : "Nghị định 30/2020/NĐ-CP";
+            string stdTitle = isParty ? "Đảng 05-HD/VPTW" : "Nghị định 30/2020/NĐ-CP";
 
             Text = $"Tùy chọn đánh số trang ({stdTitle})";
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -94,7 +94,7 @@ namespace ADD_in_TTVB
 
             string[] labels =
             {
-                "1. Giữa lề trên (Header) — Chuẩn NĐ 30 & Đảng 36-HD",
+                "1. Giữa lề trên (Header) — Chuẩn NĐ 30 & Đảng 05-HD",
                 "2. Góc phải lề trên (Header phải)",
                 "3. Giữa lề dưới (Footer giữa)",
                 "4. Góc phải lề dưới (Footer phải)",

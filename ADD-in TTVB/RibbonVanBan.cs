@@ -181,8 +181,8 @@ namespace ADD_in_TTVB
                 $"Nhấp để quản lý đơn vị, xem trước trang A4, chỉnh lề/cỡ chữ NĐ 30 và sao lưu.\n({BrandingHelper.AuthorDisplayName})";
 
             btnDangCaiDat.SuperTip =
-                $"Đơn vị Đảng (36-HD/VPTW): {party.IssuerAgencyName} ({party.AgencyAbbreviation}).\n" +
-                $"Nhấp để quản lý tổ chức Đảng, xem trước trang A4, chỉnh lề/giãn dòng 36-HD và sao lưu.\n({BrandingHelper.AuthorDisplayName})";
+                $"Đơn vị Đảng (05-HD/VPTW): {party.IssuerAgencyName} ({party.AgencyAbbreviation}).\n" +
+                $"Nhấp để quản lý tổ chức Đảng, xem trước trang A4, chỉnh lề/giãn dòng 05-HD và sao lưu.\n({BrandingHelper.AuthorDisplayName})";
         }
 
         private AddInConfig GetConfig()
@@ -644,7 +644,7 @@ namespace ADD_in_TTVB
                 using (ProgressForm progress = new ProgressForm(doc.Name, DocumentStandardMode.Dang36HD))
                 {
                     progress.Show();
-                    DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa toàn bộ văn bản (Đảng 36-HD)", () =>
+                    DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa toàn bộ văn bản (Đảng 05-HD)", () =>
                     {
                         progress.SetStep(0, 12, "Đang dọn phông chữ cũ & khoảng trắng thừa...");
                         if (cfg.AutoConvertLegacyFontsOnStandardize)
@@ -657,21 +657,21 @@ namespace ADD_in_TTVB
                             whitespaceFixed = VietnameseSpellChecker.FixWhitespaceAndPunctuationInDocument(doc);
                         }
 
-                        progress.SetStep(1, 30, "Đang thiết lập khổ A4 & lề trang chuẩn Đảng 36-HD...");
+                        progress.SetStep(1, 30, "Đang thiết lập khổ A4 & lề trang chuẩn Đảng 05-HD...");
                         pageResult = PartyDocumentStandardizer.StandardizePageSetup(app, doc, cfg);
 
                         progress.SetStep(2, 48, "Đang căn chỉnh bảng biểu dữ liệu...");
                         tableResult = PartyDocumentStandardizer.StandardizeTables(app, doc, cfg);
 
-                        progress.SetStep(3, 64, "Đang bảo vệ Kính gửi, Nơi nhận (gạch chân) & Tiêu đề Đảng...");
-                        progress.SetStep(4, 78, "Đang chuẩn hóa phông & giãn dòng >=18pt văn bản Đảng...");
+                        progress.SetStep(3, 64, "Đang bảo vệ Kính gửi, Kính trình, Nơi nhận (gạch chân) & Tiêu đề Đảng...");
+                        progress.SetStep(4, 78, "Đang chuẩn hóa phông & giãn dòng 18–22pt văn bản Đảng...");
                         paraResult = PartyDocumentStandardizer.StandardizeParagraphs(app, doc, cfg);
 
-                        progress.SetStep(5, 92, "Đang đánh số trang & rà soát thể thức 36-HD/VPTW...");
+                        progress.SetStep(5, 92, "Đang đánh số trang & rà soát thể thức 05-HD/VPTW...");
                         pageNumResult = PartyDocumentStandardizer.StandardizePageNumbers(doc, cfg);
                     });
 
-                    progress.SetStep(6, 100, "Hoàn tất chuẩn hóa Đảng 36-HD!");
+                    progress.SetStep(6, 100, "Hoàn tất chuẩn hóa Đảng 05-HD!");
                     progress.Close();
                 }
 
@@ -683,7 +683,7 @@ namespace ADD_in_TTVB
                     app,
                     cfg,
                     DocumentStandardMode.Dang36HD,
-                    "Hướng dẫn 36-HD/VPTW (Văn bản của Đảng)",
+                    "Hướng dẫn 05-HD/VPTW ngày 27/5/2026 (Văn bản của Đảng)",
                     pageResult,
                     tableResult,
                     paraResult,
@@ -730,7 +730,7 @@ namespace ADD_in_TTVB
                         return;
                     }
 
-                    DocumentStandardizer.RunInUndoTransaction(app, "Chèn Tiêu đề & Biểu mẫu Đảng (36-HD)", () =>
+                    DocumentStandardizer.RunInUndoTransaction(app, "Chèn Tiêu đề & Biểu mẫu Đảng (05-HD)", () =>
                     {
                         PartyDocumentTemplateService.InsertTemplate(
                             app,
@@ -762,7 +762,7 @@ namespace ADD_in_TTVB
             try
             {
                 AddInConfig cfg = GetConfig();
-                DocumentStandardizer.RunInUndoTransaction(app, "Chèn Nơi nhận & Ký tên (Đảng 36-HD)", () =>
+                DocumentStandardizer.RunInUndoTransaction(app, "Chèn Nơi nhận & Ký tên (Đảng 05-HD)", () =>
                 {
                     PartyDocumentStandardizer.InsertChuKyNoiNhan(app, doc, cfg);
                 });
@@ -796,7 +796,7 @@ namespace ADD_in_TTVB
             }
             catch (Exception ex)
             {
-                ShowError("kiểm tra thể thức Đảng 36-HD", ex);
+                ShowError("kiểm tra thể thức Đảng 05-HD", ex);
             }
         }
 
@@ -871,7 +871,7 @@ namespace ADD_in_TTVB
 
                     PageNumberOptions opts = dlg.ResultOptions;
                     PageNumberResult result = default(PageNumberResult);
-                    string undoTitle = isParty ? "Chỉnh số trang (Đảng 36-HD)" : "Chỉnh số trang (NĐ 30)";
+                    string undoTitle = isParty ? "Chỉnh số trang (Đảng 05-HD)" : "Chỉnh số trang (NĐ 30)";
                     DocumentStandardizer.RunInUndoTransaction(app, undoTitle, () =>
                     {
                         result = isParty
@@ -879,7 +879,7 @@ namespace ADD_in_TTVB
                             : DocumentStandardizer.StandardizePageNumbers(doc, cfg, opts);
                     });
 
-                    string stdTitle = isParty ? "Hướng dẫn 36-HD/VPTW" : "Nghị định 30/2020/NĐ-CP";
+                    string stdTitle = isParty ? "Hướng dẫn 05-HD/VPTW" : "Nghị định 30/2020/NĐ-CP";
                     if (opts.Placement == PageNumberPlacement.RemoveAll)
                     {
                         MessageBox.Show(
@@ -965,7 +965,7 @@ namespace ADD_in_TTVB
                         : PageLayoutService.FlipPageToPortrait(app, doc, cfg, mode);
                 });
 
-                string stdLabel = mode == DocumentStandardMode.Dang36HD ? "Đảng 36-HD" : "NĐ 30";
+                string stdLabel = mode == DocumentStandardMode.Dang36HD ? "Đảng 05-HD" : "NĐ 30";
                 string dirLabel = toLandscape ? "Ngang" : "Đứng";
                 string msg = res.AlreadyInTargetOrientation
                     ? $"Trang hiện tại đang ở khổ {dirLabel} (đã chuẩn hóa lề & bảng)."
@@ -1058,7 +1058,7 @@ namespace ADD_in_TTVB
                         _config = dlg.ResultConfig;
                         UpdateDynamicSuperTips();
                         AgencyProfile activeForMode = _config.GetActiveProfile(mode);
-                        string stdName = mode == DocumentStandardMode.Dang36HD ? "Đảng (36-HD/VPTW)" : "Chính quyền (NĐ 30)";
+                        string stdName = mode == DocumentStandardMode.Dang36HD ? "Đảng (05-HD/VPTW)" : "Chính quyền (NĐ 30)";
                         MessageBox.Show(
                             $"Đã lưu cấu hình!\nĐơn vị đang dùng cho chuẩn {stdName}: {activeForMode.IssuerAgencyName}",
                             "Thông báo",

@@ -1,0 +1,24 @@
+﻿HƯỚNG DẪN CÀI ĐẶT ADD-IN CHUẨN HÓA VĂN BẢN (ADD-IN TTVB v1.0.2.0)
+Tác giả: Được Phạm • IT Engineer
+========================================================================
+
+CÁCH 1 (KHUYÊN DÙNG - CÀI ĐẶT NHANH VÀ TỰ TIN CẬY CHỨNG CHỈ):
+1. Đóng toàn bộ cửa sổ Microsoft Word đang mở.
+2. Giải nén toàn bộ file .zip ra một thư mục trên máy (ví dụ: C:\ADD-in_TTVB).
+3. Nhấp đúp chạy file: CaiDat_AddIn.bat
+   (Hoặc nhấp chuột phải -> "Run as administrator" để không hiện hộp thoại hỏi chứng chỉ).
+   Nếu Windows có hỏi xác nhận cài chứng chỉ tin cậy ("Security Warning"), bấm YES / CÓ.
+4. Mở Microsoft Word lên, trên thanh công cụ sẽ xuất hiện 2 tab:
+   - Thể thức NĐ 30 (Dành cho văn bản hành chính, cơ quan, trường học)
+   - Thể thức Đảng (05-HD) (Dành cho văn bản của Đảng theo Hướng dẫn 05-HD/VPTW)
+
+LƯU Ý QUAN TRỌNG VỀ LỖI "...certificate or its location is not trusted":
+- Không nhấp đúp trực tiếp vào ClickOnce_Setup\ADD-in TTVB.vsto khi máy chưa cài chứng chỉ tin cậy!
+- Nếu vẫn muốn cài theo kiểu ClickOnce của Microsoft, hãy chạy:
+  ClickOnce_Setup\CaiDat_ClickOnce_TinCay.bat (script sẽ tự gỡ chặn file tải về & cài chứng chỉ trước khi chạy .vsto).
+
+GỠ CÀI ĐẶT:
+- Đóng Microsoft Word và chạy file: GoCaiDat_AddIn.bat
+
+CẬP NHẬT PHIÊN BẢN MỚI:
+- Sau khi cài, khi có bản mới, bấm nút "Cập nhật" trên thanh Ribbon Word để tải và nâng cấp tự động.

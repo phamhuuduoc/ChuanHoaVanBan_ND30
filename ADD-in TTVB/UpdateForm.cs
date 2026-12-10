@@ -62,7 +62,7 @@ namespace ADD_in_TTVB
             BrandingHelper.ApplyFormBranding(this);
 
             Panel banner = BrandingHelper.CreateHeaderBanner(
-                "Cập nhật Add-in TTVB (Nghị định 30 & Đảng 36-HD)",
+                "Cập nhật Add-in TTVB (Nghị định 30 & Đảng 05-HD)",
                 $"Phiên bản hiện đang cài đặt: v{AddInUpdaterService.GetCurrentVersionDisplay()}");
 
             // Khung trạng thái chính

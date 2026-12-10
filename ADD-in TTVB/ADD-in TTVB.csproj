@@ -42,7 +42,7 @@
     <UpdateRequired>false</UpdateRequired>
     <MapFileExtensions>true</MapFileExtensions>
     <ApplicationRevision>0</ApplicationRevision>
-    <ApplicationVersion>1.0.0.0</ApplicationVersion>
+    <ApplicationVersion>1.0.2.0</ApplicationVersion>
     <IsWebBootstrapper>false</IsWebBootstrapper>
     <UseApplicationTrust>false</UseApplicationTrust>
     <PublishWizardCompleted>true</PublishWizardCompleted>
@@ -221,6 +221,7 @@
     <EmbeddedResource Include="RibbonVanBan.resx">
       <DependentUpon>RibbonVanBan.cs</DependentUpon>
     </EmbeddedResource>
+    <None Include="ADD-in TTVB_CodeSign.pfx" />
     <None Include="ADD-in TTVB_TemporaryKey.pfx" />
     <None Include="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
@@ -296,10 +297,10 @@
     <SignManifests>true</SignManifests>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestKeyFile>ADD-in TTVB_TemporaryKey.pfx</ManifestKeyFile>
+    <ManifestKeyFile>ADD-in TTVB_CodeSign.pfx</ManifestKeyFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>DD48475FDF5464A795C2DE5435C0ECCBC383AB6C</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>B74DDA8ACC33CA09C8D579CF58A187DD61BADA61</ManifestCertificateThumbprint>
   </PropertyGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Include additional build rules for an Office application add-in. -->

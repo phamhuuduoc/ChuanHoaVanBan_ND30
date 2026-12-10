@@ -7,7 +7,7 @@ using System.Security;
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
 [assembly: AssemblyTitle("ADD-in TTVB")]
-[assembly: AssemblyDescription("Add-in chuẩn hóa thể thức văn bản hành chính (NĐ 30/2020/NĐ-CP) & văn bản Đảng (36-HD/VPTW)")]
+[assembly: AssemblyDescription("Add-in chuẩn hóa thể thức văn bản hành chính (NĐ 30/2020/NĐ-CP) & văn bản Đảng (05-HD/VPTW ngày 27/5/2026)")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Dược Phạm • IT Engineer")]
 [assembly: AssemblyProduct("ADD-in TTVB")]

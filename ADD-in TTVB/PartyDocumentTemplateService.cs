@@ -5,7 +5,7 @@ using Word = Microsoft.Office.Interop.Word;
 namespace ADD_in_TTVB
 {
     /// <summary>
-    /// Sinh đầy đủ các biểu mẫu văn bản của Đảng theo Hướng dẫn 36-HD/VPTW (tách riêng khỏi NĐ 30).
+    /// Sinh đầy đủ các biểu mẫu văn bản của Đảng theo Hướng dẫn số 05-HD/VPTW (27/5/2026) — tách riêng khỏi NĐ 30.
     /// </summary>
     internal static class PartyDocumentTemplateService
     {
@@ -153,8 +153,8 @@ namespace ADD_in_TTVB
             rng.Collapse(Word.WdCollapseDirection.wdCollapseStart);
 
             rng.Text =
-                "Căn cứ Điều lệ Đảng Cộng sản Việt Nam;\r" +
-                "Căn cứ ...,\r" +
+                "- Căn cứ Điều lệ Đảng Cộng sản Việt Nam;\r" +
+                "- Căn cứ ... .\r" +
                 "QUYẾT ĐỊNH:\r" +
                 "Điều 1. ...\r" +
                 "Điều 2. ...\r";
@@ -210,7 +210,7 @@ namespace ADD_in_TTVB
             FormatSignCell(cRight, config.PartyBodyFontSize, italicLineIndex: 2);
 
             Word.Range afterTbl = DocumentStandardizer.EnsureParagraphAfterTable(doc, tbl);
-            afterTbl.Text = "Nơi nhận:\r- ..................,\r- Lưu ... .\r";
+            afterTbl.Text = "Nơi nhận:\r- ..................;\r- Lưu ... .\r";
             PartyDocumentStandardizer.ApplyNoiNhanHeaderFormat(afterTbl.Paragraphs[1].Range);
             afterTbl.Paragraphs[1].Range.ParagraphFormat.SpaceBefore = 8f;
             PartyDocumentStandardizer.ApplyNoiNhanItemFormat(afterTbl.Paragraphs[2].Range);
@@ -309,6 +309,8 @@ namespace ADD_in_TTVB
 
         private static void InsertCopyPaperBlock(Word.Application app, Word.Document doc, AddInConfig config, string copyTitle, string customSymbol)
         {
+            // Mục III.2 & Phụ lục 3 (trang 27, 35-36 Hướng dẫn 05-HD/VPTW):
+            // Đặt cuối văn bản cần sao dưới đường kẻ nét liền: trái là khung dấu "BẢN SAO VĂN BẢN", phải là người có thẩm quyền sao.
             AgencyProfile p = config.ActivePartyProfile;
             Word.Range rng = DocumentStandardizer.GetSafeInsertionRangeOutsideTable(app, doc);
             rng.Text = "\r";
@@ -323,53 +325,55 @@ namespace ADD_in_TTVB
 
             Word.Range tblRng = doc.Range(rng.End, rng.End);
             float usableWidthPt = DocumentStandardizer.GetUsablePageWidthPoints(doc);
-            Word.Table tbl = doc.Tables.Add(tblRng, 3, 2);
+            Word.Table tbl = doc.Tables.Add(tblRng, 1, 2);
             tbl.Borders.Enable = 0;
             tbl.AllowAutoFit = false;
             tbl.PreferredWidthType = Word.WdPreferredWidthType.wdPreferredWidthPoints;
             tbl.PreferredWidth = usableWidthPt;
-            tbl.Columns[1].Width = usableWidthPt * 0.45f;
-            tbl.Columns[2].Width = usableWidthPt * 0.55f;
+            tbl.Columns[1].Width = usableWidthPt * 0.48f;
+            tbl.Columns[2].Width = usableWidthPt * 0.52f;
+            tbl.Rows[1].Cells.VerticalAlignment = Word.WdCellVerticalAlignment.wdCellAlignVerticalTop;
 
             string symbol = string.IsNullOrWhiteSpace(customSymbol)
                 ? $"Số     -BS/{p.AgencyAbbreviation}"
                 : customSymbol;
+            string copyForm = copyTitle == "TRÍCH SAO"
+                ? "trích sao"
+                : (copyTitle == "SAO LỤC" ? "sao lục" : "sao y");
+            string dateText = $"{p.LocationName}, ngày {(DateTime.Now.Day < 10 ? DateTime.Now.Day.ToString("00") : DateTime.Now.Day.ToString())} tháng {(DateTime.Now.Month <= 2 ? DateTime.Now.Month.ToString("00") : DateTime.Now.Month.ToString())} năm {DateTime.Now.Year}";
 
-            Word.Cell c11 = tbl.Cell(1, 1);
-            c11.Range.Text = p.IssuerAgencyName.ToUpperInvariant();
-            FormatCellSimple(c11, config.PartyAgencyFontSize, bold: true, italic: false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+            Word.Cell cLeft = tbl.Cell(1, 1);
+            cLeft.Range.Text =
+                "BẢN SAO VĂN BẢN\n" +
+                $"(1) Cơ quan sao: {p.IssuerAgencyName}\n" +
+                $"(2) Số, ký hiệu bản sao: {symbol}\n" +
+                $"(3) Hình thức sao: {copyForm}\n" +
+                $"(4) Địa danh và ngày tháng năm sao: {dateText}\n" +
+                "(5) Nơi nhận bản sao: Như trên; Lưu ... .";
+            FormatCellSimple(cLeft, 11f, bold: false, italic: false, Word.WdParagraphAlignment.wdAlignParagraphLeft);
+            cLeft.Range.Paragraphs[1].Range.Font.Size = 13f;
+            cLeft.Range.Paragraphs[1].Range.Font.Bold = 1;
+            cLeft.Range.Paragraphs[1].Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+            cLeft.Borders.Enable = 1;
+            cLeft.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            cLeft.Borders.OutsideLineWidth = Word.WdLineWidth.wdLineWidth075pt;
+            cLeft.Borders.OutsideColor = Word.WdColor.wdColorBlack;
+            cLeft.TopPadding = app.MillimetersToPoints(2.5f);
+            cLeft.BottomPadding = app.MillimetersToPoints(2.5f);
+            cLeft.LeftPadding = app.MillimetersToPoints(3f);
+            cLeft.RightPadding = app.MillimetersToPoints(3f);
 
-            Word.Cell c12 = tbl.Cell(1, 2);
-            c12.Range.Text = copyTitle;
-            FormatCellSimple(c12, config.PartyExcerptFontSize, bold: true, italic: false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-            Word.Cell c21 = tbl.Cell(2, 1);
-            c21.Range.Text = symbol;
-            FormatCellSimple(c21, config.PartySoKyHieuFontSize, bold: false, italic: false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-            Word.Cell c22 = tbl.Cell(2, 2);
-            c22.Range.Text = $"{p.LocationName}, ngày {(DateTime.Now.Day < 10 ? DateTime.Now.Day.ToString("00") : DateTime.Now.Day.ToString())} tháng {(DateTime.Now.Month <= 2 ? DateTime.Now.Month.ToString("00") : DateTime.Now.Month.ToString())} năm {DateTime.Now.Year}";
-            FormatCellSimple(c22, config.PartyDateFontSize, bold: false, italic: true, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-            Word.Cell c31 = tbl.Cell(3, 1);
-            c31.Range.Text = "Nơi nhận:\n- Như trên,\n- Lưu ... .";
-            FormatCellSimple(c31, 12f, bold: false, italic: false, Word.WdParagraphAlignment.wdAlignParagraphLeft);
-            c31.Range.Paragraphs[1].Range.Font.Size = 14f;
-            c31.Range.Paragraphs[1].Range.Font.Bold = 0;
-            c31.Range.Paragraphs[1].Range.Font.Italic = 0;
-            c31.Range.Paragraphs[1].Range.Font.Underline = Word.WdUnderline.wdUnderlineSingle;
-
-            Word.Cell c32 = tbl.Cell(3, 2);
+            Word.Cell cRight = tbl.Cell(1, 2);
             if (!string.IsNullOrWhiteSpace(p.SignerRole))
             {
-                c32.Range.Text = $"{p.SignerAuthority.ToUpperInvariant()}\n{p.SignerRole.ToUpperInvariant()}\n\n\n{p.SignerFullName}";
-                FormatCellSimple(c32, 14f, bold: true, italic: false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                c32.Range.Paragraphs[2].Range.Font.Bold = 0;
+                cRight.Range.Text = $"{p.SignerAuthority.ToUpperInvariant()}\n{p.SignerRole.ToUpperInvariant()}\n\n\n{p.SignerFullName}";
+                FormatCellSimple(cRight, 14f, bold: true, italic: false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                cRight.Range.Paragraphs[2].Range.Font.Bold = 0;
             }
             else
             {
-                c32.Range.Text = $"{p.SignerAuthority.ToUpperInvariant()}\n\n\n\n{p.SignerFullName}";
-                FormatCellSimple(c32, 14f, bold: true, italic: false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                cRight.Range.Text = $"{p.SignerAuthority.ToUpperInvariant()}\n\n\n\n{p.SignerFullName}";
+                FormatCellSimple(cRight, 14f, bold: true, italic: false, Word.WdParagraphAlignment.wdAlignParagraphCenter);
             }
 
             DocumentStandardizer.EnsureParagraphAfterTable(doc, tbl).Select();

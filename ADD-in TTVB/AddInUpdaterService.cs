@@ -436,8 +436,10 @@ namespace ADD_in_TTVB
             sb.AppendLine("    }");
             sb.AppendLine("}");
             sb.AppendLine("if ($copied) {");
+            sb.AppendLine("    Get-ChildItem -LiteralPath $targetDir -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue");
             sb.AppendLine("    $vstoPath = Join-Path $targetDir 'ADD-in TTVB.vsto'");
             sb.AppendLine("    if (Test-Path -LiteralPath $vstoPath) {");
+            AppendTrustVstoScriptBlock(sb, "$vstoPath");
             sb.AppendLine("        $regPath = 'HKCU:\\Software\\Microsoft\\Office\\Word\\Addins\\ADD-in TTVB'");
             sb.AppendLine("        if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }");
             sb.AppendLine("        $uri = ([System.Uri]$vstoPath).AbsoluteUri + '|vstolocal'");
@@ -505,6 +507,8 @@ namespace ADD_in_TTVB
             sb.AppendLine($"$workDir = '{sWork}'");
             sb.AppendLine();
             AppendWaitForWordExit(sb);
+            sb.AppendLine("Unblock-File -LiteralPath $vsto -ErrorAction SilentlyContinue");
+            AppendTrustVstoScriptBlock(sb, "$vsto");
             sb.AppendLine("$vstoInstaller = Join-Path ${env:CommonProgramFiles} 'Microsoft Shared\\VSTO\\10.0\\VSTOInstaller.exe'");
             sb.AppendLine("if (-not (Test-Path -LiteralPath $vstoInstaller)) { $vstoInstaller = Join-Path ${env:CommonProgramFiles(x86)} 'Microsoft Shared\\VSTO\\10.0\\VSTOInstaller.exe' }");
             sb.AppendLine("if (Test-Path -LiteralPath $vstoInstaller) {");
@@ -516,6 +520,34 @@ namespace ADD_in_TTVB
             sb.AppendLine("Start-Sleep -Seconds 2");
             sb.AppendLine("Remove-Item -LiteralPath $workDir -Recurse -Force -ErrorAction SilentlyContinue");
             return sb.ToString();
+        }
+
+        private static void AppendTrustVstoScriptBlock(StringBuilder sb, string vstoVarName)
+        {
+            sb.AppendLine("    try {");
+            sb.AppendLine($"        [xml]$vXml = Get-Content -LiteralPath {vstoVarName} -Encoding UTF8");
+            sb.AppendLine("        $cNode = $vXml.SelectSingleNode('//*[local-name()=\"X509Certificate\"]')");
+            sb.AppendLine("        if ($cNode -and -not [string]::IsNullOrWhiteSpace($cNode.InnerText)) {");
+            sb.AppendLine("            $cb = [Convert]::FromBase64String($cNode.InnerText.Trim())");
+            sb.AppendLine("            $x509 = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(, $cb)");
+            sb.AppendLine("            foreach ($sn in @('Root', 'TrustedPublisher')) {");
+            sb.AppendLine("                $st = New-Object System.Security.Cryptography.X509Certificates.X509Store($sn, 'CurrentUser')");
+            sb.AppendLine("                $st.Open('ReadWrite')");
+            sb.AppendLine("                if (-not ($st.Certificates | Where-Object { $_.Thumbprint -eq $x509.Thumbprint })) { $st.Add($x509) }");
+            sb.AppendLine("                $st.Close()");
+            sb.AppendLine("            }");
+            sb.AppendLine("        }");
+            sb.AppendLine("        $rsaNode = $vXml.SelectSingleNode('//*[local-name()=\"KeyInfo\" and @Id=\"StrongNameKeyInfo\"]//*[local-name()=\"RSAKeyValue\"]')");
+            sb.AppendLine("        if ($rsaNode) {");
+            sb.AppendLine($"            $u = ([System.Uri]{vstoVarName}).AbsoluteUri");
+            sb.AppendLine("            $incBase = 'HKCU:\\Software\\Microsoft\\VSTO\\Security\\Inclusion'");
+            sb.AppendLine("            if (-not (Test-Path $incBase)) { New-Item -Path $incBase -Force | Out-Null }");
+            sb.AppendLine("            $incKey = Join-Path $incBase ([Guid]::NewGuid().ToString())");
+            sb.AppendLine("            New-Item -Path $incKey -Force | Out-Null");
+            sb.AppendLine("            Set-ItemProperty -Path $incKey -Name 'Url' -Value $u");
+            sb.AppendLine("            Set-ItemProperty -Path $incKey -Name 'PublicKey' -Value $rsaNode.OuterXml");
+            sb.AppendLine("        }");
+            sb.AppendLine("    } catch {}");
         }
 
         private static void AppendWaitForWordExit(StringBuilder sb)

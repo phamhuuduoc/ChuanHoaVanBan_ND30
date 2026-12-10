@@ -7,7 +7,7 @@ using Word = Microsoft.Office.Interop.Word;
 namespace ADD_in_TTVB
 {
     /// <summary>
-    /// Bộ chuẩn hóa, chèn thể thức và kiểm tra lỗi riêng cho văn bản của Đảng theo Hướng dẫn 36-HD/VPTW.
+    /// Bộ chuẩn hóa, chèn thể thức và kiểm tra lỗi riêng cho văn bản của Đảng theo Hướng dẫn số 05-HD/VPTW (ngày 27/5/2026).
     /// Hoàn toàn tách biệt với chuẩn Nghị định 30/2020/NĐ-CP.
     /// </summary>
     internal static class PartyDocumentStandardizer
@@ -35,11 +35,12 @@ namespace ADD_in_TTVB
             "NGHỊ QUYẾT", "QUYẾT ĐỊNH", "CHỈ THỊ", "KẾT LUẬN", "QUY ĐỊNH", "QUY CHẾ",
             "THÔNG TRI", "BÁO CÁO", "KẾ HOẠCH", "CHƯƠNG TRÌNH", "THÔNG BÁO",
             "TỜ TRÌNH", "HƯỚNG DẪN", "BIÊN BẢN", "GIẤY MỜI", "GIẤY GIỚI THIỆU",
+            "ĐỀ ÁN", "PHƯƠNG ÁN", "THÔNG CÁO", "CÔNG ĐIỆN",
             "QUYẾT NGHỊ:", "QUYẾT ĐỊNH:", "QUY ĐỊNH CHUNG"
         };
 
         /// <summary>
-        /// 1. Chuẩn hóa khổ giấy A4 và lề trang văn bản Đảng (Mục 1.2 Hướng dẫn 36-HD/VPTW).
+        /// 1. Chuẩn hóa khổ giấy A4 và lề trang văn bản Đảng (Mục IV.4.1 &amp; 4.2 Hướng dẫn 05-HD/VPTW).
         /// </summary>
         internal static PageSetupResult StandardizePageSetup(Word.Application app, Word.Document doc, AddInConfig config = null)
         {
@@ -83,8 +84,8 @@ namespace ADD_in_TTVB
         }
 
         /// <summary>
-        /// 2. Chuẩn hóa đoạn văn nội dung văn bản Đảng (Mục 1.6.2 &amp; Phụ lục 3 - 36-HD/VPTW):
-        /// Times New Roman 14–15pt, thụt đầu dòng 1.0cm, giãn dòng cố định >= 18pt (Exactly).
+        /// 2. Chuẩn hóa đoạn văn nội dung văn bản Đảng (Mục I.6.2.2 &amp; Phụ lục 2 - 05-HD/VPTW):
+        /// Times New Roman 14–15pt, thụt đầu dòng 10mm (1.0cm), giãn dòng 18–22pt (Exactly).
         /// </summary>
         internal static ParagraphResult StandardizeParagraphs(Word.Application app, Word.Document doc, AddInConfig config)
         {
@@ -154,7 +155,7 @@ namespace ADD_in_TTVB
                 if (IsKinhGuiHeader(text))
                 {
                     inKinhGuiBlock = true;
-                    ApplyKinhGuiFormat(rng, isHeaderLine: true);
+                    ApplyKinhGuiFormat(rng, config.PartyBodyFontSize, isHeaderLine: true);
                     protectedSkipped++;
                     continue;
                 }
@@ -163,7 +164,7 @@ namespace ADD_in_TTVB
                 {
                     if (StartsWithBulletDash(text) || text.EndsWith(";") || text.EndsWith(","))
                     {
-                        ApplyKinhGuiFormat(rng, isHeaderLine: false);
+                        ApplyKinhGuiFormat(rng, config.PartyBodyFontSize, isHeaderLine: false);
                         protectedSkipped++;
                         continue;
                     }
@@ -219,12 +220,12 @@ namespace ADD_in_TTVB
         }
 
         /// <summary>
-        /// 3. Chèn phần đầu văn bản của Đảng theo Hướng dẫn 36-HD/VPTW:
+        /// 3. Chèn phần đầu văn bản của Đảng theo Hướng dẫn 05-HD/VPTW (27/5/2026):
         /// - Ô (1,1): Tên cơ quan cấp trên (nếu có) + Cơ quan ban hành + dấu '*'
         /// - Ô (1,2): ĐẢNG CỘNG SẢN VIỆT NAM (15pt đậm) + đường kẻ ngang
-        /// - Ô (2,1): Số     -LOẠI/CƠQUAN (không có dấu ':') + trích yếu công văn 12pt nghiêng (nếu là Công văn)
+        /// - Ô (2,1): Số XX-LOẠI/CƠQUAN (không có dấu ':') + trích yếu công văn 12pt nghiêng (nếu là Công văn)
         /// - Ô (2,2): Địa danh, ngày ... tháng ... năm ... (14pt nghiêng)
-        /// - Phần dưới: Tên loại (15pt đậm) + Trích yếu (14pt đậm) + '-----' (hoặc Kính gửi nếu là Công văn)
+        /// - Phần dưới: Tên loại (15pt đậm) + Trích yếu (14pt đậm) + '-----' (hoặc Kính gửi nếu là Công văn; thêm Kính trình nếu là Tờ trình)
         /// </summary>
         internal static void InsertPartyHeader(
             Word.Application app,
@@ -346,7 +347,7 @@ namespace ADD_in_TTVB
             {
                 afterRng.Text = "Kính gửi: ...\r";
                 Word.Paragraph pKinhGui = afterRng.Paragraphs[1];
-                ApplyKinhGuiFormat(pKinhGui.Range, isHeaderLine: true);
+                ApplyKinhGuiFormat(pKinhGui.Range, config.PartyBodyFontSize, isHeaderLine: true);
                 pKinhGui.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 pKinhGui.Range.ParagraphFormat.SpaceBefore = 12f;
                 pKinhGui.Range.ParagraphFormat.SpaceAfter = 6f;
@@ -356,8 +357,11 @@ namespace ADD_in_TTVB
 
             string docTypeUpper = docType.Name.ToUpperInvariant();
             string cleanExcerpt = string.IsNullOrWhiteSpace(excerpt) ? "về việc ..." : excerpt.Trim();
+            bool isToTrinh = string.Equals(docType.Abbreviation, "TTr", StringComparison.OrdinalIgnoreCase);
 
-            afterRng.Text = $"{docTypeUpper}\r{cleanExcerpt}\r-----\r";
+            afterRng.Text = isToTrinh
+                ? $"{docTypeUpper}\r{cleanExcerpt}\r-----\rKính trình: ...\r"
+                : $"{docTypeUpper}\r{cleanExcerpt}\r-----\r";
             Word.Paragraph pType = afterRng.Paragraphs[1];
             ApplyFont(pType.Range, config.PartyDocTypeTitleFontSize, bold: true, italic: false);
             pType.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
@@ -379,14 +383,23 @@ namespace ADD_in_TTVB
             pDash.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
             pDash.Format.FirstLineIndent = 0f;
             pDash.Format.SpaceBefore = 0f;
-            pDash.Format.SpaceAfter = 10f;
+            pDash.Format.SpaceAfter = isToTrinh ? 6f : 10f;
             pDash.Format.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle;
+
+            if (isToTrinh && afterRng.Paragraphs.Count >= 4)
+            {
+                Word.Paragraph pKinhTrinh = afterRng.Paragraphs[4];
+                ApplyKinhGuiFormat(pKinhTrinh.Range, config.PartyBodyFontSize, isHeaderLine: true);
+                pKinhTrinh.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                pKinhTrinh.Format.SpaceBefore = 2f;
+                pKinhTrinh.Format.SpaceAfter = 8f;
+            }
 
             MoveCursorToParagraphEndOrNext(doc, afterRng);
         }
 
         /// <summary>
-        /// 4. Đánh số trang chuẩn Đảng 36-HD/VPTW: số Ả Rập 14pt đứng, canh giữa lề trên, ẩn trang đầu (hoặc theo tùy chọn người dùng).
+        /// 4. Đánh số trang chuẩn Đảng 05-HD/VPTW (Mục IV.5): số Ả Rập 14pt đứng, canh giữa lề trên, ẩn trang đầu (hoặc theo tùy chọn người dùng).
         /// </summary>
         internal static PageNumberResult StandardizePageNumbers(Word.Document doc, AddInConfig config)
         {
@@ -428,7 +441,7 @@ namespace ADD_in_TTVB
             tbl.Rows[1].Cells.VerticalAlignment = Word.WdCellVerticalAlignment.wdCellAlignVerticalTop;
 
             Word.Cell cellLeft = tbl.Cell(1, 1);
-            cellLeft.Range.Text = "Nơi nhận:\n- Như trên,\n- Lưu ... .";
+            cellLeft.Range.Text = "Nơi nhận:\n- Như trên;\n- Lưu ... .";
             FormatCellBase(cellLeft, Word.WdParagraphAlignment.wdAlignParagraphLeft);
             ApplyNoiNhanHeaderFormat(cellLeft.Range.Paragraphs[1].Range);
             cellLeft.Range.Paragraphs[1].Range.ParagraphFormat.SpaceBefore = 0f;
@@ -496,13 +509,13 @@ namespace ADD_in_TTVB
         }
 
         /// <summary>
-        /// 7. Kiểm tra lỗi thể thức văn bản của Đảng theo Hướng dẫn 36-HD/VPTW (tách riêng hoàn toàn khỏi NĐ 30).
+        /// 7. Kiểm tra lỗi thể thức văn bản của Đảng theo Hướng dẫn 05-HD/VPTW ngày 27/5/2026 (tách riêng hoàn toàn khỏi NĐ 30).
         /// </summary>
         internal static List<AuditIssue> AuditDocument(Word.Application app, Word.Document doc, AddInConfig config)
         {
             List<AuditIssue> issues = new List<AuditIssue>();
 
-            // 1. Kiểm tra khổ giấy & lề từng Section theo Mục 1.2 (36-HD/VPTW)
+            // 1. Kiểm tra khổ giấy & lề từng Section theo Mục IV.3 & IV.4 (05-HD/VPTW)
             for (int i = 1; i <= doc.Sections.Count; i++)
             {
                 Word.PageSetup ps = doc.Sections[i].PageSetup;
@@ -528,18 +541,18 @@ namespace ADD_in_TTVB
                     if (topMm < 19.5f || topMm > 25.5f || bottomMm < 19.5f || bottomMm > 25.5f ||
                         leftMm < 29.5f || leftMm > 35.5f || rightMm < 14.5f || rightMm > 20.5f)
                     {
-                        issues.Add(new AuditIssue(AuditSeverity.Error, "Lề trang (36-HD)",
-                            $"Section {i}: Lề (Trên {topMm:0.#}, Dưới {bottomMm:0.#}, Trái {leftMm:0.#}, Phải {rightMm:0.#} mm) ngoài chuẩn 36-HD/VPTW (20–25 / 20–25 / 30–35 / 15–20 mm)."));
+                        issues.Add(new AuditIssue(AuditSeverity.Error, "Lề trang (05-HD)",
+                            $"Section {i}: Lề (Trên {topMm:0.#}, Dưới {bottomMm:0.#}, Trái {leftMm:0.#}, Phải {rightMm:0.#} mm) sai chuẩn 05-HD/VPTW (Trên 20, Dưới 20, Trái 30, Phải 15 mm)."));
                     }
                 }
             }
 
-            // 2. Kiểm tra số trang (Mục 1.6.3 / Phụ lục 3 - 36-HD/VPTW)
+            // 2. Kiểm tra số trang (Mục IV.5 & Phụ lục 2 - 05-HD/VPTW)
             Word.Section sec1 = doc.Sections[1];
             if (sec1.PageSetup.DifferentFirstPageHeaderFooter != -1)
             {
                 issues.Add(new AuditIssue(AuditSeverity.Warning, "Số trang",
-                    "Section 1 chưa bật 'Different First Page' để ẩn số trang thứ nhất theo Hướng dẫn 36-HD/VPTW."));
+                    "Section 1 chưa bật 'Different First Page' để ẩn số trang thứ nhất theo Mục IV.5 Hướng dẫn 05-HD/VPTW."));
             }
             if (sec1.PageSetup.OddAndEvenPagesHeaderFooter == -1)
             {
@@ -559,7 +572,7 @@ namespace ADD_in_TTVB
             if (hasFooterPageNum)
             {
                 issues.Add(new AuditIssue(AuditSeverity.Warning, "Số trang",
-                    "Phát hiện số trang ở lề dưới (Footer) — Hướng dẫn 36-HD/VPTW quy định đặt số trang giữa lề trên (Header)."));
+                    "Phát hiện số trang ở lề dưới (Footer) — Hướng dẫn 05-HD/VPTW quy định đặt số trang giữa lề trên (Header) cách mép trên 10mm."));
             }
 
             // 3. Kiểm tra bảng tiêu đề Đảng (dấu '*')
@@ -585,7 +598,7 @@ namespace ADD_in_TTVB
             if (foundHeaderTable && !foundStarInHeader)
             {
                 issues.Add(new AuditIssue(AuditSeverity.Warning, "Tiêu đề cơ quan",
-                    "Ô tên cơ quan ban hành văn bản Đảng thiếu dấu sao (*) ở dưới cùng theo Mục 1.3.1 Hướng dẫn 36-HD/VPTW."));
+                    "Ô tên cơ quan ban hành văn bản Đảng thiếu dấu sao (*) ở dưới cùng theo Mục I.2.2 Hướng dẫn 05-HD/VPTW."));
             }
 
             // 4. Rà soát từng đoạn văn
@@ -598,6 +611,7 @@ namespace ADD_in_TTVB
             bool foundPartyTitle = false;
             bool foundGovTitle = false;
             bool foundDashDivider = false;
+            bool inNoiNhanAudit = false;
 
             string detectedSymbolAbbr = null;
             string detectedTypeName = null;
@@ -605,6 +619,8 @@ namespace ADD_in_TTVB
 
             List<int> canCuParaIndices = new List<int>();
             List<string> canCuTexts = new List<string>();
+            List<int> noiNhanParaIndices = new List<int>();
+            List<string> noiNhanTexts = new List<string>();
 
             int pCount = doc.Paragraphs.Count;
             for (int i = 1; i <= pCount; i++)
@@ -661,14 +677,29 @@ namespace ADD_in_TTVB
 
                 if (Regex.IsMatch(text, @"^Số\s*:", RegexOptions.IgnoreCase))
                 {
-                    issues.Add(new AuditIssue(AuditSeverity.Error, "Số & Ký hiệu (36-HD)",
-                        $"Văn bản Đảng không dùng dấu hai chấm sau chữ \"Số\" (chuẩn: \"Số ...-LOẠI/CƠQUAN\"): \"{text}\".", i));
+                    issues.Add(new AuditIssue(AuditSeverity.Error, "Số & Ký hiệu (05-HD)",
+                        $"Văn bản Đảng không dùng dấu hai chấm sau chữ \"Số\" (chuẩn: \"Số 05-LOẠI/CƠQUAN\"): \"{text}\".", i));
                 }
 
-                Match pSym = Regex.Match(text, @"^Số\s+[^-\s]+-([A-Za-zĐđ]+)/", RegexOptions.IgnoreCase);
-                if (pSym.Success && detectedSymbolAbbr == null)
+                Match pSym = Regex.Match(text, @"^Số\s+(?<num>[^-\s]+)-(?<abbr>[A-Za-zĐđ]+)/", RegexOptions.IgnoreCase);
+                if (pSym.Success)
                 {
-                    detectedSymbolAbbr = pSym.Groups[1].Value;
+                    string numPart = pSym.Groups["num"].Value;
+                    string abbrPart = pSym.Groups["abbr"].Value;
+                    if (int.TryParse(numPart, out int docNum) && docNum >= 1 && docNum < 10 && numPart.Length == 1)
+                    {
+                        issues.Add(new AuditIssue(AuditSeverity.Error, "Số & Ký hiệu (05-HD)",
+                            $"Số văn bản nhỏ hơn 10 phải thêm số 0 phía trước (\"Số 0{docNum}-{abbrPart}/...\") theo Mục I.3.2.2 Hướng dẫn 05-HD/VPTW.", i));
+                    }
+                    if (string.Equals(abbrPart, "QĐi", StringComparison.OrdinalIgnoreCase))
+                    {
+                        issues.Add(new AuditIssue(AuditSeverity.Warning, "Số & Ký hiệu (05-HD)",
+                            "Hướng dẫn 05-HD/VPTW (bãi bỏ CV 3294) thống nhất dùng ký hiệu \"QĐ\" cho cả Quyết định và Quy định (không dùng \"QĐi\").", i));
+                    }
+                    if (detectedSymbolAbbr == null)
+                    {
+                        detectedSymbolAbbr = abbrPart;
+                    }
                 }
 
                 if (detectedTypeName == null && ExactPartyTitleHeadings.Contains(text) && !text.EndsWith(":"))
@@ -677,20 +708,39 @@ namespace ADD_in_TTVB
                     detectedTypePara = i;
                 }
 
-                if (text.StartsWith("Căn cứ ", StringComparison.OrdinalIgnoreCase))
+                string cleanCanCuProbe = text.TrimStart('-', '\u2013', '\u2014', ' ');
+                if (cleanCanCuProbe.StartsWith("Căn cứ ", StringComparison.OrdinalIgnoreCase))
                 {
                     canCuParaIndices.Add(i);
                     canCuTexts.Add(text);
                 }
 
-                if (IsNoiNhanHeader(text) && rng.Font.Size > 0 && rng.Font.Size < 999)
+                if (IsNoiNhanHeader(text))
                 {
-                    if (Math.Abs(rng.Font.Size - 14f) > 0.5f ||
-                        rng.Font.Underline == Word.WdUnderline.wdUnderlineNone ||
-                        rng.Font.Italic == -1 || rng.Font.Italic == 1)
+                    inNoiNhanAudit = true;
+                    if (rng.Font.Size > 0 && rng.Font.Size < 999 &&
+                        (Math.Abs(rng.Font.Size - 14f) > 0.5f ||
+                         rng.Font.Underline == Word.WdUnderline.wdUnderlineNone ||
+                         rng.Font.Italic == -1 || rng.Font.Italic == 1))
                     {
-                        issues.Add(new AuditIssue(AuditSeverity.Warning, "Nơi nhận (36-HD)",
-                            "Văn bản Đảng quy định \"Nơi nhận:\" cỡ 14pt, kiểu chữ đứng, có gạch chân (Phụ lục 3 - 36-HD/VPTW).", i));
+                        issues.Add(new AuditIssue(AuditSeverity.Warning, "Nơi nhận (05-HD)",
+                            "Văn bản Đảng quy định \"Nơi nhận:\" cỡ 14pt, kiểu chữ đứng, có gạch chân (Phụ lục 2 - 05-HD/VPTW).", i));
+                    }
+                }
+                else if (inNoiNhanAudit)
+                {
+                    if (IsNoiNhanItem(text))
+                    {
+                        noiNhanParaIndices.Add(i);
+                        noiNhanTexts.Add(text);
+                        if (IsArchiveEndLine(text))
+                        {
+                            inNoiNhanAudit = false;
+                        }
+                    }
+                    else
+                    {
+                        inNoiNhanAudit = false;
                     }
                 }
 
@@ -724,7 +774,7 @@ namespace ADD_in_TTVB
                 {
                     if (rng.ParagraphFormat.LineSpacingRule == Word.WdLineSpacing.wdLineSpaceExactly)
                     {
-                        if (rng.ParagraphFormat.LineSpacing < 17.5f)
+                        if (rng.ParagraphFormat.LineSpacing < 17.5f || rng.ParagraphFormat.LineSpacing > 22.5f)
                         {
                             wrongLineSpacingParas++;
                             if (firstWrongLineSpacingPara == 0)
@@ -754,29 +804,53 @@ namespace ADD_in_TTVB
             if (detectedTypePara > 0 && !foundDashDivider)
             {
                 issues.Add(new AuditIssue(AuditSeverity.Warning, "Tên loại & Trích yếu",
-                    $"Chưa thấy dòng 5 dấu gạch nối (-----) phân cách dưới tên loại \"{detectedTypeName}\" và trích yếu theo Mục 1.5.2 (36-HD/VPTW).",
+                    $"Chưa thấy dòng 5 dấu gạch nối (-----) phân cách dưới tên loại \"{detectedTypeName}\" và trích yếu theo Mục I.5.2.1 (05-HD/VPTW).",
                     detectedTypePara));
             }
 
-            // Kiểm tra dấu câu cuối các dòng Căn cứ theo Mục 1.6.2 (36-HD/VPTW)
+            // Kiểm tra phần Căn cứ ban hành theo Mục I.6.2.3 (05-HD/VPTW):
+            // Trước mỗi căn cứ có 1 dấu gạch ngang (-), sau mỗi căn cứ có dấu (;), riêng căn cứ cuối cùng có dấu (.)
             for (int c = 0; c < canCuTexts.Count; c++)
             {
                 string line = canCuTexts[c];
                 int pIdx = canCuParaIndices[c];
                 bool isLast = (c == canCuTexts.Count - 1);
+                if (!StartsWithBulletDash(line))
+                {
+                    issues.Add(new AuditIssue(AuditSeverity.Warning, "Căn cứ ban hành (05-HD)",
+                        "Mục I.6.2.3 (05-HD/VPTW) quy định trước mỗi căn cứ phải có 1 dấu gạch ngang (-).", pIdx));
+                }
                 if (!isLast && !line.EndsWith(";"))
                 {
-                    issues.Add(new AuditIssue(AuditSeverity.Warning, "Căn cứ ban hành",
+                    issues.Add(new AuditIssue(AuditSeverity.Warning, "Căn cứ ban hành (05-HD)",
                         "Các dòng Căn cứ (trừ dòng cuối) phải kết thúc bằng dấu chấm phẩy (;).", pIdx));
                 }
-                else if (isLast && !line.EndsWith(","))
+                else if (isLast && !line.EndsWith("."))
                 {
-                    issues.Add(new AuditIssue(AuditSeverity.Warning, "Căn cứ ban hành",
-                        "Dòng Căn cứ cuối cùng trong văn bản Đảng phải kết thúc bằng dấu phẩy (,) theo Mục 1.6.2 (36-HD/VPTW).", pIdx));
+                    issues.Add(new AuditIssue(AuditSeverity.Warning, "Căn cứ ban hành (05-HD)",
+                        "Dòng Căn cứ cuối cùng theo Mục I.6.2.3 Hướng dẫn 05-HD/VPTW phải kết thúc bằng dấu chấm (.).", pIdx));
                 }
             }
 
-            // Kiểm tra khớp ký hiệu viết tắt loại văn bản theo danh mục Đảng
+            // Kiểm tra dấu câu cuối các dòng Nơi nhận theo Mục I.9.2.5 (05-HD/VPTW): kết thúc (;), dòng lưu cuối (.)
+            for (int n = 0; n < noiNhanTexts.Count; n++)
+            {
+                string nLine = noiNhanTexts[n];
+                int pIdx = noiNhanParaIndices[n];
+                bool isLast = (n == noiNhanTexts.Count - 1) || IsArchiveEndLine(nLine);
+                if (!isLast && !nLine.EndsWith(";"))
+                {
+                    issues.Add(new AuditIssue(AuditSeverity.Warning, "Nơi nhận (05-HD)",
+                        "Mục I.9.2.5 (05-HD/VPTW) quy định sau mỗi đối tượng trong \"Nơi nhận\" dùng dấu chấm phẩy (;).", pIdx));
+                }
+                else if (isLast && !nLine.EndsWith("."))
+                {
+                    issues.Add(new AuditIssue(AuditSeverity.Warning, "Nơi nhận (05-HD)",
+                        "Dòng lưu cuối cùng trong \"Nơi nhận\" phải kết thúc bằng dấu chấm (.).", pIdx));
+                }
+            }
+
+            // Kiểm tra khớp ký hiệu viết tắt loại văn bản theo danh mục Đảng 05-HD/VPTW
             if (!string.IsNullOrEmpty(detectedSymbolAbbr) && !string.IsNullOrEmpty(detectedTypeName))
             {
                 foreach (DocumentTypeItem item in PartyDocumentCatalog.GetAll())
@@ -785,7 +859,7 @@ namespace ADD_in_TTVB
                         string.Equals(item.Name, detectedTypeName, StringComparison.OrdinalIgnoreCase) &&
                         !string.Equals(item.Abbreviation, detectedSymbolAbbr, StringComparison.OrdinalIgnoreCase))
                     {
-                        issues.Add(new AuditIssue(AuditSeverity.Error, "Số & Ký hiệu (36-HD)",
+                        issues.Add(new AuditIssue(AuditSeverity.Error, "Số & Ký hiệu (05-HD)",
                             $"Tên loại là \"{detectedTypeName}\" (viết tắt chuẩn Đảng \"{item.Abbreviation}\") nhưng ký hiệu đang ghi \"{detectedSymbolAbbr}\".",
                             detectedTypePara));
                         break;
@@ -805,8 +879,8 @@ namespace ADD_in_TTVB
             }
             if (wrongLineSpacingParas > 0)
             {
-                issues.Add(new AuditIssue(AuditSeverity.Warning, "Giãn dòng (36-HD)",
-                    $"Có {wrongLineSpacingParas} đoạn nội dung chưa đặt giãn dòng cố định tối thiểu 18pt (Exactly) theo 36-HD/VPTW.",
+                issues.Add(new AuditIssue(AuditSeverity.Warning, "Giãn dòng (05-HD)",
+                    $"Có {wrongLineSpacingParas} đoạn nội dung có giãn dòng ngoài khoảng 18pt–22pt (Exactly) theo Mục I.6.2.2 Hướng dẫn 05-HD/VPTW.",
                     firstWrongLineSpacingPara));
             }
 
@@ -819,7 +893,7 @@ namespace ADD_in_TTVB
             if (issues.Count == 0)
             {
                 issues.Add(new AuditIssue(AuditSeverity.Info, "Tổng kết",
-                    "Văn bản đạt tất cả các tiêu chí kiểm tra cơ bản theo Hướng dẫn 36-HD/VPTW!"));
+                    "Văn bản đạt tất cả các tiêu chí kiểm tra cơ bản theo Hướng dẫn 05-HD/VPTW (27/5/2026)!"));
             }
 
             return issues;
@@ -872,14 +946,14 @@ namespace ADD_in_TTVB
             }
             pf.SpaceBefore = 0f;
             pf.SpaceAfter = 6f;
-            // Mục 1.6.2 (trang 10 Hướng dẫn 36-HD/VPTW): Line spacing tối thiểu 18pt (Exactly).
+            // Mục I.6.2.2 (trang 12 Hướng dẫn 05-HD/VPTW): Line spacing từ 18pt đến 22pt (Exactly).
             pf.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceExactly;
             pf.LineSpacing = config.PartyLineSpacingPt;
         }
 
         internal static void ApplyNoiNhanHeaderFormat(Word.Range rng)
         {
-            // Phụ lục 3 (trang 24 Hướng dẫn 36-HD/VPTW): "Nơi nhận:" 14pt, đứng, có gạch chân.
+            // Mục I.9.2.1 & Phụ lục 2 (Hướng dẫn 05-HD/VPTW): "Nơi nhận:" 14pt, đứng, có gạch chân.
             ApplyFont(rng, 14f, bold: false, italic: false);
             rng.Font.Underline = Word.WdUnderline.wdUnderlineSingle;
 
@@ -908,9 +982,9 @@ namespace ADD_in_TTVB
             pf.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle;
         }
 
-        internal static void ApplyKinhGuiFormat(Word.Range rng, bool isHeaderLine = false)
+        internal static void ApplyKinhGuiFormat(Word.Range rng, float itemFontSize = 14f, bool isHeaderLine = false)
         {
-            ApplyFont(rng, 14f, bold: false, italic: isHeaderLine);
+            ApplyFont(rng, isHeaderLine ? 14f : itemFontSize, bold: false, italic: isHeaderLine);
 
             Word.ParagraphFormat pf = rng.ParagraphFormat;
             pf.LeftIndent = 0f;
@@ -1067,7 +1141,8 @@ namespace ADD_in_TTVB
         private static bool IsKinhGuiHeader(string text)
         {
             string normalized = Regex.Replace(text, @"\s+:", ":");
-            return normalized.StartsWith("Kính gửi:", StringComparison.OrdinalIgnoreCase);
+            return normalized.StartsWith("Kính gửi:", StringComparison.OrdinalIgnoreCase) ||
+                   normalized.StartsWith("Kính trình:", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool StartsWithBulletDash(string text)

@@ -372,6 +372,13 @@ namespace ADD_in_TTVB
             new KeyValuePair<string, string>("Văn phòng Trung Ương Đảng", "Văn phòng Trung ương Đảng"),
             new KeyValuePair<string, string>("Đảng bộ Xã", "Đảng bộ xã"),
             new KeyValuePair<string, string>("Đảng ủy Xã", "Đảng ủy xã"),
+            new KeyValuePair<string, string>("Đảng ủy Đặc khu", "Đảng ủy đặc khu"),
+            new KeyValuePair<string, string>("Đảng uỷ Đặc khu", "Đảng uỷ đặc khu"),
+            new KeyValuePair<string, string>("Ban tuyên giáo và dân vận", "Ban Tuyên giáo và Dân vận"),
+            new KeyValuePair<string, string>("Ban Tuyên Giáo và Dân Vận", "Ban Tuyên giáo và Dân vận"),
+            new KeyValuePair<string, string>("Ban xây dựng Đảng", "Ban Xây dựng Đảng"),
+            new KeyValuePair<string, string>("Ban tổ chức", "Ban Tổ chức"),
+            new KeyValuePair<string, string>("Ban nội chính", "Ban Nội chính"),
             new KeyValuePair<string, string>("Chi Bộ", "Chi bộ")
         };
 
@@ -890,7 +897,7 @@ namespace ADD_in_TTVB
         internal static int ApplyAllAutoFixes(Word.Application app, Word.Document doc, IReadOnlyList<SpellingIssue> issues, DocumentStandardMode mode = DocumentStandardMode.NghiDinh30)
         {
             int fixedCount = 0;
-            string stdLabel = mode == DocumentStandardMode.Dang36HD ? "Đảng 36-HD" : "NĐ 30";
+            string stdLabel = mode == DocumentStandardMode.Dang36HD ? "Đảng 05-HD" : "NĐ 30";
             DocumentStandardizer.RunInUndoTransaction(app, $"Sửa lỗi chính tả ({stdLabel})", () =>
             {
                 foreach (SpellingIssue issue in issues)

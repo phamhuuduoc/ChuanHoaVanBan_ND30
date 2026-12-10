@@ -73,7 +73,7 @@ namespace ADD_in_TTVB
             _workingConfig = (currentConfig ?? new AddInConfig()).Clone();
 
             Text = IsPartyScope
-                ? "Cấu hình Tổ chức Đảng & Thể thức 36-HD/VPTW"
+                ? "Cấu hình Tổ chức Đảng & Thể thức 05-HD/VPTW (27/5/2026)"
                 : "Cấu hình Đơn vị & Thể thức Nghị định 30 (Cán bộ / Giáo viên)";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -85,10 +85,10 @@ namespace ADD_in_TTVB
 
             Panel banner = BrandingHelper.CreateHeaderBanner(
                 IsPartyScope
-                    ? "Cấu hình Tổ chức Đảng & Thể thức 36-HD/VPTW"
+                    ? "Cấu hình Tổ chức Đảng & Thể thức 05-HD/VPTW"
                     : "Cấu hình Đơn vị & Thể thức Nghị định 30/2020/NĐ-CP",
                 IsPartyScope
-                    ? "Dành riêng cho Chi bộ, Đảng ủy & tổ chức Đảng • Tách biệt hoàn toàn với Nghị định 30"
+                    ? "Dành riêng cho Chi bộ, Đảng ủy & tổ chức Đảng • Hướng dẫn 05-HD/VPTW ngày 27/5/2026"
                     : "Dành riêng cho cán bộ, giáo viên, trường học & cơ quan hành chính • Tách biệt hoàn toàn với văn bản Đảng");
 
             TabControl tabs = new TabControl
@@ -97,8 +97,8 @@ namespace ADD_in_TTVB
                 Padding = new Point(12, 6)
             };
 
-            TabPage tabUnits = new TabPage(IsPartyScope ? "Tổ chức Đảng (36-HD)" : "Đơn vị NĐ 30");
-            TabPage tabFormat = new TabPage(IsPartyScope ? "Thông số Đảng 36-HD" : "Thông số NĐ 30");
+            TabPage tabUnits = new TabPage(IsPartyScope ? "Tổ chức Đảng (05-HD)" : "Đơn vị NĐ 30");
+            TabPage tabFormat = new TabPage(IsPartyScope ? "Thông số Đảng 05-HD" : "Thông số NĐ 30");
             TabPage tabSpelling = new TabPage("Chữ, Chính tả & Sao lưu");
 
             BuildUnitsTab(tabUnits);
@@ -280,7 +280,7 @@ namespace ADD_in_TTVB
 
             GroupBox grpPreview = new GroupBox
             {
-                Text = IsPartyScope ? "XEM TRƯỚC TRANG A4 (ĐẢNG 36-HD)" : "XEM TRƯỚC TRANG A4 (NĐ 30)",
+                Text = IsPartyScope ? "XEM TRƯỚC TRANG A4 (ĐẢNG 05-HD)" : "XEM TRƯỚC TRANG A4 (NĐ 30)",
                 Dock = DockStyle.Fill,
                 Padding = new Padding(10)
             };
@@ -407,7 +407,7 @@ namespace ADD_in_TTVB
         {
             GroupBox grpParty = new GroupBox
             {
-                Text = "Thông số chuẩn Văn bản của Đảng (Hướng dẫn 36-HD/VPTW)",
+                Text = "Thông số chuẩn Văn bản của Đảng (Hướng dẫn 05-HD/VPTW - 27/5/2026)",
                 Dock = DockStyle.Top,
                 Height = 305,
                 Padding = new Padding(14, 10, 14, 10),
@@ -428,13 +428,13 @@ namespace ADD_in_TTVB
             tblParty.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
             _cboPartyBodySize = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-            _cboPartyBodySize.Items.Add("14 pt (Khuyến nghị Hướng dẫn 36-HD/VPTW)");
+            _cboPartyBodySize.Items.Add("14 pt (Khuyến nghị Hướng dẫn 05-HD/VPTW)");
             _cboPartyBodySize.Items.Add("15 pt (Văn bản cỡ lớn khối Đảng)");
 
             _numPartyLineSpacing = new NumericUpDown
             {
                 Minimum = 18,
-                Maximum = 24,
+                Maximum = 22,
                 DecimalPlaces = 0,
                 Increment = 1m,
                 Width = 90
@@ -447,14 +447,14 @@ namespace ADD_in_TTVB
 
             _chkPartyMirrorMargins = new CheckBox
             {
-                Text = "Bật lề đối xứng khi in 2 mặt (Mục 1.2 Hướng dẫn 36-HD/VPTW)",
+                Text = "Bật lề đối xứng khi in 2 mặt (Mục IV.4.2 Hướng dẫn 05-HD/VPTW)",
                 AutoSize = true,
                 ForeColor = Color.Black,
                 Margin = new Padding(2, 8, 2, 4)
             };
 
             AddGridPair(tblParty, 0, 0, "Cỡ chữ nội dung Đảng (14–15 pt):", _cboPartyBodySize);
-            AddGridPair(tblParty, 0, 2, "Giãn dòng Exactly (≥ 18 pt):", _numPartyLineSpacing);
+            AddGridPair(tblParty, 0, 2, "Giãn dòng Exactly (18–22 pt):", _numPartyLineSpacing);
             AddGridPair(tblParty, 1, 0, "Lề trên Đảng (mm — 20–25):", _numPartyTop);
             AddGridPair(tblParty, 1, 2, "Lề dưới Đảng (mm — 20–25):", _numPartyBottom);
             AddGridPair(tblParty, 2, 0, "Lề trái Đảng (mm — 30–35):", _numPartyLeft);
@@ -473,7 +473,7 @@ namespace ADD_in_TTVB
             };
             Button btnResetParty = new Button
             {
-                Text = "Đặt lại mặc định Đảng 36-HD (20 / 20 / 30 / 15 mm)",
+                Text = "Đặt lại mặc định Đảng 05-HD (20 / 20 / 30 / 15 mm)",
                 Width = 340,
                 Height = 30,
                 Location = new Point(2, 32),
@@ -813,7 +813,7 @@ namespace ADD_in_TTVB
 
             if (_lvProfiles.Items.Count <= 1)
             {
-                string label = IsPartyScope ? "Tổ chức Đảng (36-HD)" : "Đơn vị NĐ 30";
+                string label = IsPartyScope ? "Tổ chức Đảng (05-HD)" : "Đơn vị NĐ 30";
                 MessageBox.Show($"Phải giữ lại ít nhất 1 mục trong danh sách {label}.", "Thông báo",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -847,15 +847,15 @@ namespace ADD_in_TTVB
             AgencyProfile extracted = DocumentStandardizer.ExtractAgencyInfoFromDocument(_app.ActiveDocument);
             if (extracted == null)
             {
-                MessageBox.Show("Không tìm thấy bảng Quốc hiệu NĐ 30 hoặc Tiêu đề Đảng 36-HD trong văn bản đang mở.", "Thông báo",
+                MessageBox.Show("Không tìm thấy bảng Quốc hiệu NĐ 30 hoặc Tiêu đề Đảng 05-HD trong văn bản đang mở.", "Thông báo",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             if (extracted.StandardMode != _scopeMode)
             {
-                string expected = IsPartyScope ? "văn bản Đảng (36-HD/VPTW)" : "văn bản hành chính (NĐ 30)";
-                string actual = extracted.StandardMode == DocumentStandardMode.Dang36HD ? "Đảng 36-HD" : "NĐ 30";
+                string expected = IsPartyScope ? "văn bản Đảng (05-HD/VPTW)" : "văn bản hành chính (NĐ 30)";
+                string actual = extracted.StandardMode == DocumentStandardMode.Dang36HD ? "Đảng 05-HD" : "NĐ 30";
                 MessageBox.Show(
                     $"Văn bản đang mở thuộc chuẩn {actual}, không cùng loại với cửa sổ cấu hình {expected}.",
                     "Không đúng loại văn bản",
@@ -956,7 +956,7 @@ namespace ADD_in_TTVB
                 using (Font fUnderline = new Font("Times New Roman", 6.2f, FontStyle.Underline))
                 {
                     g.DrawString("Nơi nhận:", IsPartyScope ? fUnderline : fItalic, Brushes.Black, new RectangleF(x + 14, y + pageH - 64, leftColW, 10));
-                    g.DrawString(IsPartyScope ? "- Như trên,\n- Lưu ... ." : "- Như trên;\n- Lưu: VT.", fTiny, Brushes.Black, new RectangleF(x + 14, y + pageH - 54, leftColW, 24));
+                    g.DrawString(IsPartyScope ? "- Như trên;\n- Lưu ... ." : "- Như trên;\n- Lưu: VT.", fTiny, Brushes.Black, new RectangleF(x + 14, y + pageH - 54, leftColW, 24));
                 }
                 g.FillRectangle(hl, rightColX + 10, y + pageH - 64, rightColW - 20, 42);
                 g.DrawString((_txtAuthority.Text ?? string.Empty).ToUpperInvariant(), fBold, Brushes.Black, new RectangleF(rightColX, y + pageH - 62, rightColW, 10), center);
@@ -980,7 +980,7 @@ namespace ADD_in_TTVB
             {
                 _cboPartyBodySize.SelectedIndex = Math.Abs(_workingConfig.PartyBodyFontSize - 15f) < 0.1f ? 1 : 0;
                 decimal partySp = (decimal)Math.Round(_workingConfig.PartyLineSpacingPt);
-                _numPartyLineSpacing.Value = Math.Max(18, Math.Min(24, partySp));
+                _numPartyLineSpacing.Value = Math.Max(18, Math.Min(22, partySp));
                 _numPartyTop.Value = (decimal)_workingConfig.PartyTopMarginMm;
                 _numPartyBottom.Value = (decimal)_workingConfig.PartyBottomMarginMm;
                 _numPartyLeft.Value = (decimal)_workingConfig.PartyLeftMarginMm;
@@ -1024,8 +1024,8 @@ namespace ADD_in_TTVB
                                   _numPartyRight.Value >= 15 && _numPartyRight.Value <= 20;
 
                 _lblPartyMarginWarning.Text = validParty
-                    ? "✓ Lề Đảng 36-HD hợp lệ (Trên/Dưới 20–25mm, Trái 30–35mm, Phải 15–20mm)."
-                    : "⚠ Lề Đảng ngoài chuẩn 36-HD/VPTW (20–25 / 20–25 / 30–35 / 15–20 mm).";
+                    ? "✓ Lề Đảng 05-HD hợp lệ (chuẩn 20/20/30/15 mm; trong biên 20–25 / 20–25 / 30–35 / 15–20 mm)."
+                    : "⚠ Lề Đảng ngoài chuẩn 05-HD/VPTW (Trên/Dưới 20–25, Trái 30–35, Phải 15–20 mm).";
                 _lblPartyMarginWarning.ForeColor = validParty ? Color.FromArgb(24, 128, 56) : Color.DarkRed;
                 return validParty;
             }
@@ -1049,7 +1049,7 @@ namespace ADD_in_TTVB
             using (SaveFileDialog sfd = new SaveFileDialog
             {
                 Filter = "Cấu hình ADD-in TTVB (*.xml)|*.xml",
-                FileName = IsPartyScope ? "CauHinh_Dang_36HD.xml" : "CauHinh_ND30.xml"
+                FileName = IsPartyScope ? "CauHinh_Dang_05HD.xml" : "CauHinh_ND30.xml"
             })
             {
                 if (sfd.ShowDialog() == DialogResult.OK)
@@ -1147,7 +1147,7 @@ namespace ADD_in_TTVB
         {
             if (!ValidateMarginBounds())
             {
-                string stdLabel = IsPartyScope ? "Hướng dẫn 36-HD/VPTW" : "Nghị định 30/2020/NĐ-CP";
+                string stdLabel = IsPartyScope ? "Hướng dẫn 05-HD/VPTW" : "Nghị định 30/2020/NĐ-CP";
                 MessageBox.Show($"Lề trang đang nằm ngoài khoảng quy định của {stdLabel}. Vui lòng chỉnh lại hoặc nhấn Đặt lại mặc định.",
                     "Sai quy định lề trang", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
