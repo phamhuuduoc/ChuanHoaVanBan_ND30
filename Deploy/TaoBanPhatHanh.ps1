@@ -99,7 +99,25 @@ foreach ($f in $filesToPack) {
     }
 }
 
-Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $zipPath -Force
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+function Compress-FolderWithRetry([string]$SourceFolder, [string]$DestinationZip) {
+    for ($attempt = 1; $attempt -le 6; $attempt++) {
+        try {
+            if (Test-Path -LiteralPath $DestinationZip) {
+                Remove-Item -LiteralPath $DestinationZip -Force -ErrorAction Stop
+            }
+            [System.IO.Compression.ZipFile]::CreateFromDirectory($SourceFolder, $DestinationZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+            return
+        }
+        catch {
+            if ($attempt -eq 6) { throw }
+            Start-Sleep -Milliseconds 800
+        }
+    }
+}
+
+Compress-FolderWithRetry -SourceFolder $stageDir -DestinationZip $zipPath
 Remove-Item -LiteralPath $stageDir -Recurse -Force
 
 # 4b. Goi cai dat hoan chinh cho may nguoi dung ca nhan
@@ -189,7 +207,7 @@ CẬP NHẬT PHIÊN BẢN MỚI:
 # Nen noi dung ben trong $installerDir de tranh tao thu muc long nhau khi user chon Extract All
 $installerZipPath = Join-Path $outDir "$installerDirName.zip"
 if (Test-Path $installerZipPath) { Remove-Item -LiteralPath $installerZipPath -Force }
-Compress-Archive -Path (Join-Path $installerDir '*') -DestinationPath $installerZipPath -Force
+Compress-FolderWithRetry -SourceFolder $installerDir -DestinationZip $installerZipPath
 
 # 5. Xuat file version.json cho tinh nang tu dong cap nhat
 $sha256 = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()

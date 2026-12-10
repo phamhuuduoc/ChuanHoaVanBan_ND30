@@ -163,6 +163,7 @@ namespace ADD_in_TTVB
             Label lblTitle = new Label
             {
                 Text = title,
+                UseMnemonic = false,
                 Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(20, 42, 86),
                 AutoSize = false,
@@ -175,6 +176,7 @@ namespace ADD_in_TTVB
             Label lblSub = new Label
             {
                 Text = subtitle,
+                UseMnemonic = false,
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
                 ForeColor = Color.FromArgb(82, 98, 126),
                 AutoSize = false,

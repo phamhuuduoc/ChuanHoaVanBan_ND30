@@ -24,6 +24,7 @@ namespace ADD_in_TTVB
 
         private CheckBox _chkAutoCheck;
         private TextBox _txtFeedUrl;
+        private Button _btnBrowseFolder;
         private Button _btnSaveFeed;
         private Button _btnResetFeed;
 
@@ -192,17 +193,46 @@ namespace ADD_in_TTVB
             _txtFeedUrl = new TextBox
             {
                 Location = new Point(98, 50),
-                Size = new Size(344, 24),
+                Size = new Size(276, 24),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
                 Text = string.IsNullOrWhiteSpace(_config.UpdateFeedUrl)
                     ? AddInConfig.DefaultUpdateFeedUrl
                     : _config.UpdateFeedUrl
             };
 
+            _btnBrowseFolder = new Button
+            {
+                Location = new Point(380, 49),
+                Size = new Size(80, 26),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
+                ForeColor = Color.Black,
+                Text = "Thư mục..."
+            };
+            _btnBrowseFolder.Click += async (s, e) =>
+            {
+                using (FolderBrowserDialog fbd = new FolderBrowserDialog())
+                {
+                    fbd.Description = "Chọn thư mục chứa file version.json và gói cập nhật (.zip) (ví dụ thư mục Deploy\\ReleasePackages hoặc thư mục chia sẻ LAN)";
+                    string localDir = FindNearestReleasePackagesDirectory();
+                    if (!string.IsNullOrEmpty(localDir))
+                    {
+                        fbd.SelectedPath = localDir;
+                    }
+                    if (fbd.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(fbd.SelectedPath))
+                    {
+                        _txtFeedUrl.Text = fbd.SelectedPath;
+                        _config.UpdateFeedUrl = fbd.SelectedPath;
+                        _config.Save();
+                        ConfigChanged = true;
+                        await RunCheckAsync();
+                    }
+                }
+            };
+
             _btnSaveFeed = new Button
             {
-                Location = new Point(448, 49),
-                Size = new Size(76, 26),
+                Location = new Point(464, 49),
+                Size = new Size(72, 26),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
                 ForeColor = Color.Black,
                 Text = "Lưu nguồn"
@@ -220,8 +250,8 @@ namespace ADD_in_TTVB
 
             _btnResetFeed = new Button
             {
-                Location = new Point(530, 49),
-                Size = new Size(76, 26),
+                Location = new Point(540, 49),
+                Size = new Size(68, 26),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
                 ForeColor = Color.Black,
                 Text = "Mặc định"
@@ -237,6 +267,7 @@ namespace ADD_in_TTVB
             grpSource.Controls.Add(_chkAutoCheck);
             grpSource.Controls.Add(lblUrl);
             grpSource.Controls.Add(_txtFeedUrl);
+            grpSource.Controls.Add(_btnBrowseFolder);
             grpSource.Controls.Add(_btnSaveFeed);
             grpSource.Controls.Add(_btnResetFeed);
 
@@ -369,7 +400,10 @@ namespace ADD_in_TTVB
                 _txtReleaseNotes.Text =
                     $"Chi tiết: {res.ErrorMessage}\r\n\r\n" +
                     $"Nguồn kiểm tra: {res.CheckedFeedUrl}\r\n\r\n" +
-                    "Mẹo: Nếu Add-in phát hành qua mạng nội bộ/LAN hoặc link version.json riêng, hãy nhập đường dẫn ở khung bên dưới rồi nhấn 'Lưu nguồn'. Hoặc dùng 'Cài từ tệp (.zip/.exe)...'.";
+                    "Cách xử lý nhanh:\r\n" +
+                    "1. Nếu cập nhật online qua GitHub: bảo đảm repo GitHub đã để Public, đã push code và tạo ít nhất 1 Release (hoặc có file Deploy\\version.json trên nhánh main/master).\r\n" +
+                    "2. Nếu cập nhật nội bộ / LAN: bấm 'Thư mục...' để trỏ vào thư mục chứa version.json & file .zip (ví dụ: Deploy\\ReleasePackages).\r\n" +
+                    "3. Hoặc bấm 'Cài từ tệp (.zip/.exe)...' bên dưới để chọn trực tiếp file gói cập nhật trên máy.";
                 _btnUpdateNow.Enabled = false;
                 _lblProgressStatus.Text = "Không kiểm tra được bản mới lúc này.";
                 return;
@@ -492,6 +526,11 @@ namespace ADD_in_TTVB
             {
                 dlg.Title = "Chọn gói cập nhật Add-in (.zip, .exe, .msi, .vsto)";
                 dlg.Filter = "Gói cập nhật Add-in (*.zip;*.exe;*.msi;*.vsto)|*.zip;*.exe;*.msi;*.vsto|Tất cả tệp (*.*)|*.*";
+                string releaseDir = FindNearestReleasePackagesDirectory();
+                if (!string.IsNullOrEmpty(releaseDir))
+                {
+                    dlg.InitialDirectory = releaseDir;
+                }
                 if (dlg.ShowDialog(this) != DialogResult.OK)
                 {
                     return;
@@ -565,11 +604,34 @@ namespace ADD_in_TTVB
             _lblProgressStatus.Text = statusText;
             _btnCheckNow.Enabled = !busy;
             _btnInstallFromFile.Enabled = !busy;
+            _btnBrowseFolder.Enabled = !busy;
             _btnSaveFeed.Enabled = !busy;
             _btnResetFeed.Enabled = !busy;
             _txtFeedUrl.Enabled = !busy;
             _btnUpdateNow.Enabled = !busy && LatestCheckResult != null && LatestCheckResult.IsUpdateAvailable && !string.IsNullOrWhiteSpace(LatestCheckResult.DownloadUrl);
             _btnClose.Text = busy && _downloadCts != null ? "Hủy tải" : "Đóng";
+        }
+
+        private static string FindNearestReleasePackagesDirectory()
+        {
+            try
+            {
+                string probe = AddInUpdaterService.GetTargetInstallDirectory();
+                for (int i = 0; i < 6 && !string.IsNullOrEmpty(probe); i++)
+                {
+                    string candidate = Path.Combine(probe, "Deploy", "ReleasePackages");
+                    if (Directory.Exists(candidate))
+                    {
+                        return candidate;
+                    }
+                    probe = Path.GetDirectoryName(probe);
+                }
+            }
+            catch
+            {
+                // Bỏ qua nếu không tìm thấy thư mục dự án cục bộ
+            }
+            return null;
         }
 
         private static string FormatBytes(long bytes)

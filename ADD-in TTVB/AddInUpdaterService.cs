@@ -190,7 +190,7 @@ namespace ADD_in_TTVB
                 {
                     result.Success = false;
                     result.ErrorMessage = lastEx != null
-                        ? FormatNetworkError(lastEx)
+                        ? FormatNetworkError(lastEx, resolvedFeed)
                         : "Không đọc được thông tin phiên bản từ nguồn cập nhật.";
                     return result;
                 }
@@ -225,7 +225,7 @@ namespace ADD_in_TTVB
             catch (Exception ex)
             {
                 result.Success = false;
-                result.ErrorMessage = FormatNetworkError(ex);
+                result.ErrorMessage = FormatNetworkError(ex, resolvedFeed);
                 return result;
             }
         }
@@ -387,6 +387,20 @@ namespace ADD_in_TTVB
                 return extractRoot;
             }
 
+            string[] vstoMatches = Directory.GetFiles(extractRoot, "ADD-in TTVB.vsto", SearchOption.AllDirectories);
+            if (vstoMatches != null)
+            {
+                foreach (string vstoPath in vstoMatches)
+                {
+                    string candidateDir = Path.GetDirectoryName(vstoPath);
+                    if (!string.IsNullOrEmpty(candidateDir) &&
+                        File.Exists(Path.Combine(candidateDir, "ADD-in TTVB.dll")))
+                    {
+                        return candidateDir;
+                    }
+                }
+            }
+
             string[] nested = Directory.GetFiles(extractRoot, "ADD-in TTVB.dll", SearchOption.AllDirectories);
             if (nested != null && nested.Length > 0)
             {
@@ -426,17 +440,30 @@ namespace ADD_in_TTVB
             sb.AppendLine("Start-Sleep -Milliseconds 700");
             sb.AppendLine("if (-not (Test-Path -LiteralPath $targetDir)) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }");
             sb.AppendLine("$copied = $false");
-            sb.AppendLine("for ($i = 0; $i -lt 15; $i++) {");
+            sb.AppendLine("for ($i = 0; $i -lt 25; $i++) {");
             sb.AppendLine("    try {");
             sb.AppendLine("        Copy-Item -Path (Join-Path $sourceDir '*') -Destination $targetDir -Recurse -Force -ErrorAction Stop");
             sb.AppendLine("        $copied = $true");
             sb.AppendLine("        break");
             sb.AppendLine("    } catch {");
-            sb.AppendLine("        Start-Sleep -Milliseconds 600");
+            sb.AppendLine("        Start-Sleep -Milliseconds 500");
             sb.AppendLine("    }");
             sb.AppendLine("}");
             sb.AppendLine("if ($copied) {");
             sb.AppendLine("    Get-ChildItem -LiteralPath $targetDir -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue");
+            sb.AppendLine("    try {");
+            sb.AppendLine("        Get-ChildItem -Path 'HKCU:\\Software\\Microsoft\\Office' -ErrorAction SilentlyContinue | ForEach-Object {");
+            sb.AppendLine("            $dk = Join-Path $_.PSPath 'Word\\Resiliency\\DisabledItems'");
+            sb.AppendLine("            if (Test-Path $dk) {");
+            sb.AppendLine("                $props = Get-ItemProperty -Path $dk -ErrorAction SilentlyContinue");
+            sb.AppendLine("                foreach ($p in $props.PSObject.Properties) {");
+            sb.AppendLine("                    if ($p.Value -is [byte[]] -and ([System.Text.Encoding]::Unicode.GetString($p.Value) -match 'ADD-in TTVB')) {");
+            sb.AppendLine("                        Remove-ItemProperty -Path $dk -Name $p.Name -ErrorAction SilentlyContinue");
+            sb.AppendLine("                    }");
+            sb.AppendLine("                }");
+            sb.AppendLine("            }");
+            sb.AppendLine("        }");
+            sb.AppendLine("    } catch {}");
             sb.AppendLine("    $vstoPath = Join-Path $targetDir 'ADD-in TTVB.vsto'");
             sb.AppendLine("    if (Test-Path -LiteralPath $vstoPath) {");
             AppendTrustVstoScriptBlock(sb, "$vstoPath");
@@ -661,6 +688,8 @@ namespace ADD_in_TTVB
                 {
                     string owner = segs[1];
                     string repo = segs[2];
+                    list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/master/Deploy/ReleasePackages/version.json");
+                    list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/main/Deploy/ReleasePackages/version.json");
                     list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/master/Deploy/version.json");
                     list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/main/Deploy/version.json");
                     list.Add($"https://raw.githubusercontent.com/{owner}/{repo}/master/version.json");
@@ -801,7 +830,7 @@ namespace ADD_in_TTVB
 
             if (!string.IsNullOrWhiteSpace(dlUrl))
             {
-                dlUrl = ResolveDownloadUrl(dlUrl, sourceUrl);
+                dlUrl = ResolveDownloadUrl(dlUrl, sourceUrl, fileName);
                 if (string.IsNullOrWhiteSpace(fileName))
                 {
                     fileName = ExtractFileNameFromUrl(dlUrl);
@@ -864,8 +893,30 @@ namespace ADD_in_TTVB
             return best;
         }
 
-        private static string ResolveDownloadUrl(string rawDownloadUrl, string sourceUrl)
+        private static string ResolveDownloadUrl(string rawDownloadUrl, string sourceUrl, string manifestFileName = null)
         {
+            // Nếu version.json nằm ở thư mục cục bộ/LAN và gói ZIP cài đặt nằm cùng thư mục, ưu tiên dùng tệp nội bộ đó
+            if (TryGetLocalPath(sourceUrl, out string localManifestPath))
+            {
+                string dir = Directory.Exists(localManifestPath)
+                    ? localManifestPath
+                    : Path.GetDirectoryName(localManifestPath);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    string candidateName = !string.IsNullOrWhiteSpace(manifestFileName)
+                        ? Path.GetFileName(manifestFileName)
+                        : ExtractFileNameFromUrl(rawDownloadUrl);
+                    if (!string.IsNullOrWhiteSpace(candidateName))
+                    {
+                        string localSibling = Path.Combine(dir, candidateName);
+                        if (File.Exists(localSibling))
+                        {
+                            return localSibling;
+                        }
+                    }
+                }
+            }
+
             if (Uri.TryCreate(rawDownloadUrl, UriKind.Absolute, out Uri abs) &&
                 (abs.Scheme == Uri.UriSchemeHttp || abs.Scheme == Uri.UriSchemeHttps || abs.IsFile))
             {
@@ -877,7 +928,7 @@ namespace ADD_in_TTVB
                 return rawDownloadUrl;
             }
 
-            if (TryGetLocalPath(sourceUrl, out string localManifestPath))
+            if (!string.IsNullOrEmpty(localManifestPath))
             {
                 string dir = Directory.Exists(localManifestPath)
                     ? localManifestPath
@@ -978,13 +1029,23 @@ namespace ADD_in_TTVB
             }
         }
 
-        private static string FormatNetworkError(Exception ex)
+        private static string FormatNetworkError(Exception ex, string feedUrl = null)
         {
+            if (ex is FileNotFoundException fnf)
+            {
+                return $"Không tìm thấy tệp cấu hình cập nhật: {fnf.FileName}";
+            }
+
             if (ex is WebException wex && wex.Response is HttpWebResponse httpResp)
             {
                 if (httpResp.StatusCode == HttpStatusCode.NotFound)
                 {
-                    return "Chưa tìm thấy gói phát hành trên máy chủ (HTTP 404). Hãy kiểm tra URL nguồn cập nhật hoặc đăng bản phát hành đầu tiên.";
+                    if (!string.IsNullOrWhiteSpace(feedUrl) &&
+                        feedUrl.IndexOf("github.com", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return "Kho GitHub trả về HTTP 404 (chưa tìm thấy bản phát hành hoặc kho GitHub đang ở chế độ Private / chưa đẩy code lên GitHub).";
+                    }
+                    return "Chưa tìm thấy gói phát hành tại nguồn đã cấu hình (HTTP 404).";
                 }
                 return $"Máy chủ cập nhật phản hồi lỗi HTTP {(int)httpResp.StatusCode} ({httpResp.StatusDescription}).";
             }
