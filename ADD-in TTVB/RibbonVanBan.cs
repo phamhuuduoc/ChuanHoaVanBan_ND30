@@ -1025,9 +1025,11 @@ namespace ADD_in_TTVB
             {
                 AddInConfig cfg = GetConfig();
                 Word.Application app = Globals.ThisAddIn.Application;
+                bool quitWordForUpdate = false;
                 using (UpdateForm dlg = new UpdateForm(cfg, _latestUpdateResult, app))
                 {
                     dlg.ShowDialog();
+                    quitWordForUpdate = dlg.ShouldQuitWordForUpdate;
                     if (dlg.LatestCheckResult != null)
                     {
                         _latestUpdateResult = dlg.LatestCheckResult;
@@ -1037,6 +1039,18 @@ namespace ADD_in_TTVB
                         _config = AddInConfig.Load();
                     }
                     ApplyUpdateButtonVisualState();
+                }
+
+                if (quitWordForUpdate)
+                {
+                    try
+                    {
+                        app?.Quit();
+                    }
+                    catch
+                    {
+                        // Nếu Word hỏi lưu tài liệu đang mở, trình cập nhật nền vẫn đợi Word đóng an toàn
+                    }
                 }
             }
             catch (Exception ex)

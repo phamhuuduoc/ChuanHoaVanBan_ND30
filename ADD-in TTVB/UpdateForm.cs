@@ -38,6 +38,7 @@ namespace ADD_in_TTVB
 
         public UpdateCheckResult LatestCheckResult { get; private set; }
         public bool ConfigChanged { get; private set; }
+        public bool ShouldQuitWordForUpdate { get; private set; }
 
         public UpdateForm(AddInConfig config, UpdateCheckResult initialResult, Word.Application wordApp)
         {
@@ -333,7 +334,11 @@ namespace ADD_in_TTVB
 
         private async void UpdateForm_Shown(object sender, EventArgs e)
         {
-            if (LatestCheckResult == null || !LatestCheckResult.Success)
+            bool isStale = LatestCheckResult == null ||
+                           !LatestCheckResult.Success ||
+                           !LatestCheckResult.IsUpdateAvailable ||
+                           (DateTime.Now - LatestCheckResult.CheckedAt).TotalMinutes >= 2.0;
+            if (isStale)
             {
                 await RunCheckAsync();
             }
@@ -540,7 +545,7 @@ namespace ADD_in_TTVB
                 {
                     string stagedDir = Path.Combine(
                         Path.GetTempPath(),
-                        "ADDinTTVB_LocalUpdate_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                        "ADDinTTVB_LocalUpdate_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N").Substring(0, 8));
                     Directory.CreateDirectory(stagedDir);
                     string stagedPath = Path.Combine(stagedDir, Path.GetFileName(dlg.FileName));
                     File.Copy(dlg.FileName, stagedPath, true);
@@ -587,15 +592,9 @@ namespace ADD_in_TTVB
 
             AddInUpdaterService.PrepareAndLaunchUpdater(packagePath, wordExe, currentProc.Id);
 
+            ShouldQuitWordForUpdate = true;
+            DialogResult = DialogResult.OK;
             Close();
-            try
-            {
-                _wordApp?.Quit();
-            }
-            catch
-            {
-                // Nếu Word đang hiện hộp thoại hỏi lưu tài liệu và người dùng bấm Cancel, script vẫn chờ hoặc thoát an toàn
-            }
         }
 
         private void SetBusyState(bool busy, string statusText)

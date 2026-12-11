@@ -21,6 +21,12 @@ namespace ADDinTTVB.Installer
         private static int Main(string[] args)
         {
             bool silent = false;
+            int waitPid = 0;
+#if !UNINSTALLER
+            bool relaunchWord = false;
+            string relaunchWordPath = string.Empty;
+#endif
+
             if (args != null)
             {
                 foreach (string a in args)
@@ -30,8 +36,22 @@ namespace ADDinTTVB.Installer
                         string.Equals(a, "-silent", StringComparison.OrdinalIgnoreCase))
                     {
                         silent = true;
-                        break;
                     }
+                    else if (a != null && a.StartsWith("/waitpid:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        int.TryParse(a.Substring("/waitpid:".Length), out waitPid);
+                    }
+#if !UNINSTALLER
+                    else if (a != null && a.StartsWith("/relaunch:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        relaunchWord = true;
+                        relaunchWordPath = a.Substring("/relaunch:".Length).Trim('"');
+                    }
+                    else if (string.Equals(a, "/relaunch", StringComparison.OrdinalIgnoreCase))
+                    {
+                        relaunchWord = true;
+                    }
+#endif
                 }
             }
 
@@ -39,10 +59,28 @@ namespace ADDinTTVB.Installer
             {
                 try
                 {
+                    if (waitPid > 0)
+                    {
+                        InstallerCore.WaitForProcessExit(waitPid, 90000);
+                        System.Threading.Thread.Sleep(600);
+                    }
 #if UNINSTALLER
                     InstallerCore.RunUninstall(null);
 #else
                     InstallerCore.RunInstall(null);
+                    if (relaunchWord)
+                    {
+                        string launchWord = !string.IsNullOrWhiteSpace(relaunchWordPath) && File.Exists(relaunchWordPath)
+                            ? relaunchWordPath
+                            : "WINWORD.EXE";
+                        try
+                        {
+                            ProcessStartInfo psi = new ProcessStartInfo(launchWord);
+                            psi.UseShellExecute = true;
+                            Process.Start(psi);
+                        }
+                        catch { }
+                    }
 #endif
                     return 0;
                 }
@@ -75,6 +113,26 @@ namespace ADDinTTVB.Installer
             return Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 AddInName);
+        }
+
+        internal static void WaitForProcessExit(int pid, int timeoutMs)
+        {
+            DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            while (DateTime.UtcNow < deadline)
+            {
+                bool running = false;
+                try
+                {
+                    Process p = Process.GetProcessById(pid);
+                    running = p != null && !p.HasExited;
+                }
+                catch
+                {
+                    running = false;
+                }
+                if (!running) return;
+                System.Threading.Thread.Sleep(400);
+            }
         }
 
         internal static bool IsWordRunning()

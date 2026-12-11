@@ -275,19 +275,7 @@ namespace ADD_in_TTVB
             }
             else
             {
-                using (SecureHttpsWebClient client = new SecureHttpsWebClient())
-                {
-                    client.Headers[HttpRequestHeader.UserAgent] = UserAgentHeader;
-                    client.DownloadProgressChanged += (s, e) =>
-                    {
-                        onProgress?.Invoke(e.ProgressPercentage, e.BytesReceived, e.TotalBytesToReceive);
-                    };
-
-                    using (cancellationToken.Register(() => client.CancelAsync()))
-                    {
-                        await client.DownloadFileTaskAsync(new Uri(release.DownloadUrl), destinationPath);
-                    }
-                }
+                await DownloadWithRetryAsync(release.DownloadUrl, destinationPath, onProgress, cancellationToken);
             }
 
             FileInfo fi = new FileInfo(destinationPath);
@@ -319,25 +307,57 @@ namespace ADD_in_TTVB
 
         public static string GetTargetInstallDirectory()
         {
+            string standardDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ADD-in TTVB");
+
             string registryDir = TryGetManifestDirectoryFromRegistry();
-            if (!string.IsNullOrWhiteSpace(registryDir) && Directory.Exists(registryDir))
+            if (IsUsableInstallDirectory(registryDir))
             {
                 return registryDir;
             }
 
             string currentAsmDir = Path.GetDirectoryName(typeof(AddInUpdaterService).Assembly.Location);
-            if (!string.IsNullOrWhiteSpace(currentAsmDir) &&
-                currentAsmDir.IndexOf(@"\Apps\2.0\", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (IsUsableInstallDirectory(currentAsmDir))
             {
-                // Nếu đang chạy từ cache ClickOnce tạm, chuyển sang thư mục cài đặt chuẩn cố định
-                return Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ADD-in TTVB");
+                return currentAsmDir;
             }
 
-            return !string.IsNullOrWhiteSpace(currentAsmDir)
-                ? currentAsmDir
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ADD-in TTVB");
+            return standardDir;
+        }
+
+        private static bool IsUsableInstallDirectory(string dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+            {
+                return false;
+            }
+
+            if (dir.IndexOf(@"\Apps\2.0\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                dir.IndexOf(@"\Downloads\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                dir.IndexOf(@"\AppData\Local\Temp\", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return false;
+            }
+
+            return CanWriteDirectory(dir);
+        }
+
+        private static bool CanWriteDirectory(string dir)
+        {
+            try
+            {
+                string probe = Path.Combine(dir, ".write_test_" + Guid.NewGuid().ToString("N"));
+                using (FileStream fs = File.Create(probe))
+                {
+                }
+                File.Delete(probe);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public static void PrepareAndLaunchUpdater(string downloadedPackagePath, string wordExePath, int wordProcessId)
@@ -349,6 +369,7 @@ namespace ADD_in_TTVB
 
             string workDir = Path.GetDirectoryName(downloadedPackagePath);
             string targetDir = GetTargetInstallDirectory();
+            string effectiveWordExe = string.IsNullOrWhiteSpace(wordExePath) ? "WINWORD.EXE" : wordExePath;
             UpdatePackageKind kind = DetectPackageKind(downloadedPackagePath, downloadedPackagePath);
             string scriptPath = Path.Combine(workDir, "apply_update.ps1");
 
@@ -363,18 +384,61 @@ namespace ADD_in_TTVB
 
                 SafeExtractZip(downloadedPackagePath, extractDir);
                 string payloadRoot = ResolveExtractedPayloadDirectory(extractDir);
-                VerifyPackagePublisherTrust(kind, payloadRoot);
-                psScript = BuildZipUpdaterScript(wordProcessId, payloadRoot, targetDir, wordExePath, workDir);
+                if (File.Exists(Path.Combine(payloadRoot, "ADD-in TTVB.vsto")) &&
+                    File.Exists(Path.Combine(payloadRoot, "ADD-in TTVB.dll")))
+                {
+                    VerifyPackagePublisherTrust(kind, payloadRoot);
+
+                    string helperExe = FindFileRecursive(payloadRoot, "ADD-in_TTVB_Updater.exe")
+                                       ?? FindFileRecursive(extractDir, "ADD-in_TTVB_Updater.exe");
+                    if (!string.IsNullOrEmpty(helperExe))
+                    {
+                        VerifyExePublisherTrust(helperExe);
+                        string stagedHelper = Path.Combine(workDir, "ADD-in_TTVB_Updater.exe");
+                        File.Copy(helperExe, stagedHelper, overwrite: true);
+                        LaunchProcess(
+                            stagedHelper,
+                            $"{wordProcessId} \"{payloadRoot}\" \"{targetDir}\" \"{effectiveWordExe}\"",
+                            workDir);
+                        return;
+                    }
+
+                    psScript = BuildZipUpdaterScript(wordProcessId, payloadRoot, targetDir, effectiveWordExe, workDir);
+                }
+                else
+                {
+                    string setupExe = FindFileRecursive(extractDir, "Setup_ADD-in_TTVB.exe");
+                    if (!string.IsNullOrEmpty(setupExe))
+                    {
+                        VerifyExePublisherTrust(setupExe);
+                        LaunchProcess(
+                            setupExe,
+                            $"/silent /waitpid:{wordProcessId} \"/relaunch:{effectiveWordExe}\"",
+                            Path.GetDirectoryName(setupExe));
+                        return;
+                    }
+
+                    throw new InvalidDataException("Gói ZIP cập nhật thiếu ADD-in TTVB.vsto hoặc ADD-in TTVB.dll.");
+                }
             }
             else if (kind == UpdatePackageKind.ExeInstaller || kind == UpdatePackageKind.MsiInstaller)
             {
                 VerifyPackagePublisherTrust(kind, downloadedPackagePath);
-                psScript = BuildInstallerUpdaterScript(wordProcessId, downloadedPackagePath, kind, wordExePath, workDir);
+                if (kind == UpdatePackageKind.ExeInstaller &&
+                    string.Equals(Path.GetFileName(downloadedPackagePath), "Setup_ADD-in_TTVB.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    LaunchProcess(
+                        downloadedPackagePath,
+                        $"/silent /waitpid:{wordProcessId} \"/relaunch:{effectiveWordExe}\"",
+                        workDir);
+                    return;
+                }
+                psScript = BuildInstallerUpdaterScript(wordProcessId, downloadedPackagePath, kind, effectiveWordExe, workDir);
             }
             else if (kind == UpdatePackageKind.VstoManifest)
             {
                 VerifyPackagePublisherTrust(kind, downloadedPackagePath);
-                psScript = BuildVstoUpdaterScript(wordProcessId, downloadedPackagePath, wordExePath, workDir);
+                psScript = BuildVstoUpdaterScript(wordProcessId, downloadedPackagePath, effectiveWordExe, workDir);
             }
             else
             {
@@ -382,18 +446,12 @@ namespace ADD_in_TTVB
                     $"Định dạng gói cập nhật '{Path.GetExtension(downloadedPackagePath)}' chưa được hỗ trợ tự động cài đặt.");
             }
 
-            // Ghi UTF-8 có BOM để Windows PowerShell 5.1 đọc đúng đường dẫn tiếng Việt
+            // Fallback: Ghi UTF-8 có BOM để Windows PowerShell 5.1 đọc đúng đường dẫn tiếng Việt
             File.WriteAllText(scriptPath, psScript, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-
-            ProcessStartInfo psi = new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WorkingDirectory = workDir
-            };
-            Process.Start(psi);
+            LaunchProcess(
+                "powershell.exe",
+                $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
+                workDir);
         }
 
         private static string ResolveExtractedPayloadDirectory(string extractRoot)
@@ -739,8 +797,10 @@ namespace ADD_in_TTVB
             req.Method = "GET";
             req.UserAgent = UserAgentHeader;
             req.Accept = GitHubAcceptHeader;
-            req.Timeout = 12000;
-            req.ReadWriteTimeout = 12000;
+            req.Timeout = 15000;
+            req.ReadWriteTimeout = 15000;
+            req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            ConfigureDefaultProxy(req);
 
             using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
             {
@@ -767,7 +827,7 @@ namespace ADD_in_TTVB
             parsed = null;
             error = null;
 
-            string trimmed = (json ?? string.Empty).Trim();
+            string trimmed = (json ?? string.Empty).Trim('\uFEFF', ' ', '\t', '\r', '\n');
             if (string.IsNullOrWhiteSpace(trimmed))
             {
                 error = "Dữ liệu kiểm tra phiên bản bị rỗng.";
@@ -1032,12 +1092,127 @@ namespace ADD_in_TTVB
 
         private static string CreateStagingDirectory()
         {
+            CleanupStaleStagingDirectories();
             string randomToken = Guid.NewGuid().ToString("N").Substring(0, 8);
             string dir = Path.Combine(
                 Path.GetTempPath(),
                 "ADDinTTVB_Update_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + randomToken);
             Directory.CreateDirectory(dir);
             return dir;
+        }
+
+        private static void CleanupStaleStagingDirectories()
+        {
+            try
+            {
+                string tempRoot = Path.GetTempPath();
+                string[] patterns = { "ADDinTTVB_Update_*", "ADDinTTVB_LocalUpdate_*" };
+                DateTime cutoff = DateTime.Now.AddHours(-24);
+                foreach (string pattern in patterns)
+                {
+                    foreach (string d in Directory.GetDirectories(tempRoot, pattern))
+                    {
+                        try
+                        {
+                            if (Directory.GetCreationTime(d) < cutoff)
+                            {
+                                Directory.Delete(d, true);
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static async Task DownloadWithRetryAsync(
+            string url,
+            string destinationPath,
+            Action<int, long, long> onProgress,
+            CancellationToken cancellationToken)
+        {
+            Exception lastError = null;
+            for (int attempt = 1; attempt <= 2; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                TryDeleteFile(destinationPath);
+
+                try
+                {
+                    using (SecureHttpsWebClient client = new SecureHttpsWebClient())
+                    {
+                        client.Headers[HttpRequestHeader.UserAgent] = UserAgentHeader;
+                        client.DownloadProgressChanged += (s, e) =>
+                        {
+                            onProgress?.Invoke(e.ProgressPercentage, e.BytesReceived, e.TotalBytesToReceive);
+                        };
+
+                        using (cancellationToken.Register(() => client.CancelAsync()))
+                        {
+                            await client.DownloadFileTaskAsync(new Uri(url), destinationPath);
+                        }
+                    }
+                    return;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (SecurityException)
+                {
+                    throw;
+                }
+                catch (Exception ex) when (attempt < 2 && !cancellationToken.IsCancellationRequested)
+                {
+                    lastError = ex;
+                    await Task.Delay(800, cancellationToken);
+                }
+            }
+
+            if (lastError != null)
+            {
+                throw lastError;
+            }
+        }
+
+        private static string FindFileRecursive(string rootDir, string fileName)
+        {
+            try
+            {
+                string[] matches = Directory.GetFiles(rootDir, fileName, SearchOption.AllDirectories);
+                if (matches != null && matches.Length > 0)
+                {
+                    return matches[0];
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static void LaunchProcess(string fileName, string arguments, string workingDirectory)
+        {
+            ProcessStartInfo psi = new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = workingDirectory
+            };
+            Process.Start(psi);
+        }
+
+        private static void ConfigureDefaultProxy(WebRequest req)
+        {
+            try
+            {
+                if (req.Proxy != null && req.Proxy.Credentials == null)
+                {
+                    req.Proxy.Credentials = CredentialCache.DefaultCredentials;
+                }
+            }
+            catch { }
         }
 
         private static void EnsureSafeSourceUrl(string source)
@@ -1127,26 +1302,31 @@ namespace ADD_in_TTVB
 
             if (kind == UpdatePackageKind.ExeInstaller || kind == UpdatePackageKind.MsiInstaller)
             {
-                X509Certificate baseCert;
-                try
-                {
-                    baseCert = X509Certificate.CreateFromSignedFile(targetPath);
-                }
-                catch
-                {
-                    TryDeleteFile(targetPath);
-                    throw new SecurityException("Tệp cài đặt cập nhật chưa được ký số Authenticode hợp lệ.");
-                }
+                VerifyExePublisherTrust(targetPath);
+            }
+        }
 
-                using (X509Certificate2 cert2 = new X509Certificate2(baseCert))
+        private static void VerifyExePublisherTrust(string binaryPath)
+        {
+            X509Certificate baseCert;
+            try
+            {
+                baseCert = X509Certificate.CreateFromSignedFile(binaryPath);
+            }
+            catch
+            {
+                TryDeleteFile(binaryPath);
+                throw new SecurityException("Tệp cài đặt cập nhật chưa được ký số Authenticode hợp lệ.");
+            }
+
+            using (X509Certificate2 cert2 = new X509Certificate2(baseCert))
+            {
+                string thumb = (cert2.Thumbprint ?? string.Empty).Replace(" ", string.Empty);
+                if (!string.Equals(thumb, TrustedPublisherThumbprint, StringComparison.OrdinalIgnoreCase))
                 {
-                    string thumb = (cert2.Thumbprint ?? string.Empty).Replace(" ", string.Empty);
-                    if (!string.Equals(thumb, TrustedPublisherThumbprint, StringComparison.OrdinalIgnoreCase))
-                    {
-                        TryDeleteFile(targetPath);
-                        throw new SecurityException(
-                            $"Chữ ký số tệp cài đặt không khớp tác giả phát hành ({thumb}).");
-                    }
+                    TryDeleteFile(binaryPath);
+                    throw new SecurityException(
+                        $"Chữ ký số tệp cài đặt không khớp tác giả phát hành ({thumb}).");
                 }
             }
         }
@@ -1215,6 +1395,21 @@ namespace ADD_in_TTVB
 
         private sealed class SecureHttpsWebClient : WebClient
         {
+            protected override WebRequest GetWebRequest(Uri address)
+            {
+                WebRequest request = base.GetWebRequest(address);
+                if (request is HttpWebRequest httpReq)
+                {
+                    httpReq.Timeout = 30000;
+                    httpReq.ReadWriteTimeout = 30000;
+                    httpReq.AllowAutoRedirect = true;
+                    httpReq.MaximumAutomaticRedirections = 10;
+                    httpReq.UserAgent = UserAgentHeader;
+                }
+                ConfigureDefaultProxy(request);
+                return request;
+            }
+
             protected override WebResponse GetWebResponse(WebRequest request)
             {
                 WebResponse response = base.GetWebResponse(request);
@@ -1258,6 +1453,12 @@ namespace ADD_in_TTVB
         {
             try
             {
+                ServicePointManager.Expect100Continue = false;
+                if (ServicePointManager.DefaultConnectionLimit < 12)
+                {
+                    ServicePointManager.DefaultConnectionLimit = 12;
+                }
+
                 // Chỉ bật TLS 1.2 (và TLS 1.3 nếu hệ điều hành hỗ trợ), tránh TLS 1.0/1.1 yếu
                 SecurityProtocolType secure = SecurityProtocolType.Tls12;
                 try

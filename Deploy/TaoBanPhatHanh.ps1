@@ -77,28 +77,6 @@ if (-not (Test-Path $outDir)) {
     New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 }
 
-# 4a. Goi ZIP cap nhat tu dong (cho nut Cap nhat / GitHub Releases)
-$zipName = "ADD-in_TTVB_v$Version.zip"
-$zipPath = Join-Path $outDir $zipName
-if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
-
-$stageDir = Join-Path $outDir "_stage_$Version"
-if (Test-Path $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
-New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
-
-$filesToPack = @(
-    'ADD-in TTVB.dll',
-    'ADD-in TTVB.dll.manifest',
-    'ADD-in TTVB.vsto',
-    'Microsoft.Office.Tools.Common.v4.0.Utilities.dll'
-)
-foreach ($f in $filesToPack) {
-    $srcFile = Join-Path $releaseBin $f
-    if (Test-Path $srcFile) {
-        Copy-Item -LiteralPath $srcFile -Destination $stageDir -Force
-    }
-}
-
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Compress-FolderWithRetry([string]$SourceFolder, [string]$DestinationZip) {
@@ -117,15 +95,6 @@ function Compress-FolderWithRetry([string]$SourceFolder, [string]$DestinationZip
     }
 }
 
-Compress-FolderWithRetry -SourceFolder $stageDir -DestinationZip $zipPath
-Remove-Item -LiteralPath $stageDir -Recurse -Force
-
-# 4b. Goi cai dat gon 3 file duy nhat (Setup EXE + Huong dan TXT + Go cai dat EXE)
-$installerDirName = "GoiCaiDat_ADD-in_TTVB_v$Version"
-$installerDir = Join-Path $outDir $installerDirName
-if (Test-Path $installerDir) { Remove-Item -LiteralPath $installerDir -Recurse -Force }
-New-Item -ItemType Directory -Path $installerDir -Force | Out-Null
-
 $cscCandidates = @(
     'C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe',
     'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -139,10 +108,18 @@ $launcherCs = Join-Path $deployDir 'InstallerSrc\SetupLauncher.cs'
 if (-not (Test-Path -LiteralPath $launcherCs)) {
     Write-Error "Khong tim thay ma nguon trinh cai dat: $launcherCs"
 }
+$updaterHelperCs = Join-Path $deployDir 'InstallerSrc\UpdaterHelper.cs'
+if (-not (Test-Path -LiteralPath $updaterHelperCs)) {
+    Write-Error "Khong tim thay ma nguon trinh cap nhat: $updaterHelperCs"
+}
 
 $logoIco = Join-Path $projDir 'Resources\logo.ico'
 $logoPng = Join-Path $projDir 'Resources\logo.png'
 $pfxFile = Join-Path $projDir 'ADD-in TTVB_CodeSign.pfx'
+if (-not (Test-Path -LiteralPath $pfxFile)) {
+    Write-Error "Khong tim thay chung chi PFX ky so: $pfxFile"
+}
+$signCert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxFile)
 
 $verAsmCs = Join-Path $outDir "_SetupAsmVer_$Version.cs"
 $verAsmCode = @"
@@ -156,12 +133,58 @@ using System.Reflection;
 "@
 [System.IO.File]::WriteAllText($verAsmCs, $verAsmCode, (New-Object System.Text.UTF8Encoding($true)))
 
-$setupExePath = Join-Path $installerDir 'Setup_ADD-in_TTVB.exe'
-$uninstallExePath = Join-Path $installerDir 'GoCaiDat_ADD-in_TTVB.exe'
-
 $netFxDir = Split-Path -Parent $cscExe
 $refComp = Join-Path $netFxDir 'System.IO.Compression.dll'
 $refCompFs = Join-Path $netFxDir 'System.IO.Compression.FileSystem.dll'
+
+# 4a. Bien dich va ky so ADD-in_TTVB_Updater.exe de nhung vao goi auto-update (tranh PowerShell ExecutionPolicy/ASR chan tren may nguoi dung)
+$stageDir = Join-Path $outDir "_stage_$Version"
+if (Test-Path $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+
+$updaterExePath = Join-Path $stageDir 'ADD-in_TTVB_Updater.exe'
+& $cscExe /nologo /target:winexe /platform:anycpu /optimize+ /utf8output `
+    "/out:$updaterExePath" `
+    "/win32icon:$logoIco" `
+    "/r:System.dll" "/r:System.Windows.Forms.dll" "/r:System.Xml.dll" `
+    "$updaterHelperCs" "$verAsmCs"
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Bien dich ADD-in_TTVB_Updater.exe that bai."
+}
+$sigUpdater = Set-AuthenticodeSignature -FilePath $updaterExePath -Certificate $signCert -HashAlgorithm SHA256
+if ($sigUpdater.Status -eq 'NotSigned') {
+    Write-Error "Ky so Authenticode that bai cho ADD-in_TTVB_Updater.exe."
+}
+
+# 4b. Goi ZIP cap nhat tu dong (cho nut Cap nhat / GitHub Releases)
+$zipName = "ADD-in_TTVB_v$Version.zip"
+$zipPath = Join-Path $outDir $zipName
+if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+
+$filesToPack = @(
+    'ADD-in TTVB.dll',
+    'ADD-in TTVB.dll.manifest',
+    'ADD-in TTVB.vsto',
+    'Microsoft.Office.Tools.Common.v4.0.Utilities.dll'
+)
+foreach ($f in $filesToPack) {
+    $srcFile = Join-Path $releaseBin $f
+    if (Test-Path $srcFile) {
+        Copy-Item -LiteralPath $srcFile -Destination $stageDir -Force
+    }
+}
+
+Compress-FolderWithRetry -SourceFolder $stageDir -DestinationZip $zipPath
+Remove-Item -LiteralPath $stageDir -Recurse -Force
+
+# 4c. Goi cai dat gon 3 file duy nhat (Setup EXE + Huong dan TXT + Go cai dat EXE)
+$installerDirName = "GoiCaiDat_ADD-in_TTVB_v$Version"
+$installerDir = Join-Path $outDir $installerDirName
+if (Test-Path $installerDir) { Remove-Item -LiteralPath $installerDir -Recurse -Force }
+New-Item -ItemType Directory -Path $installerDir -Force | Out-Null
+
+$setupExePath = Join-Path $installerDir 'Setup_ADD-in_TTVB.exe'
+$uninstallExePath = Join-Path $installerDir 'GoCaiDat_ADD-in_TTVB.exe'
 
 # Bien dich Setup_ADD-in_TTVB.exe (nhung san ZIP + logo)
 & $cscExe /nologo /target:winexe /platform:anycpu /optimize+ /utf8output `
@@ -191,16 +214,10 @@ if ($LASTEXITCODE -ne 0) {
 Remove-Item -LiteralPath $verAsmCs -Force -ErrorAction SilentlyContinue
 
 # Ky so Authenticode cho ca 2 file EXE bang chung chi ca nhan
-if (Test-Path -LiteralPath $pfxFile) {
-    $signCert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxFile)
-    $sig1 = Set-AuthenticodeSignature -FilePath $setupExePath -Certificate $signCert -HashAlgorithm SHA256
-    $sig2 = Set-AuthenticodeSignature -FilePath $uninstallExePath -Certificate $signCert -HashAlgorithm SHA256
-    if ($sig1.Status -eq 'NotSigned' -or $sig2.Status -eq 'NotSigned') {
-        Write-Error "Ky so Authenticode that bai cho Setup/GoCaiDat EXE."
-    }
-}
-else {
-    Write-Error "Khong tim thay chung chi PFX ky so: $pfxFile"
+$sig1 = Set-AuthenticodeSignature -FilePath $setupExePath -Certificate $signCert -HashAlgorithm SHA256
+$sig2 = Set-AuthenticodeSignature -FilePath $uninstallExePath -Certificate $signCert -HashAlgorithm SHA256
+if ($sig1.Status -eq 'NotSigned' -or $sig2.Status -eq 'NotSigned') {
+    Write-Error "Ky so Authenticode that bai cho Setup/GoCaiDat EXE."
 }
 
 $readmeText = @"
