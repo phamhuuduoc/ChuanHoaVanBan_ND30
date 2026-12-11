@@ -813,7 +813,7 @@ namespace ADD_in_TTVB
                 return false;
             }
 
-            string dlUrl = FirstNonEmpty(dto.downloadUrl, dto.url, dto.packageUrl);
+            string dlUrl = FirstNonEmpty(dto.downloadUrl, dto.packageUrl);
             string fileName = FirstNonEmpty(dto.fileName, string.Empty);
             long size = dto.sizeBytes;
 
@@ -826,6 +826,14 @@ namespace ADD_in_TTVB
                     fileName = bestAsset.name;
                     size = bestAsset.size;
                 }
+            }
+
+            // Chỉ dùng dto.url cho custom version.json khi nó là tệp gói cài đặt; bỏ qua URL API metadata (/releases/{id}) của GitHub
+            if (string.IsNullOrWhiteSpace(dlUrl) &&
+                !string.IsNullOrWhiteSpace(dto.url) &&
+                DetectPackageKind(fileName, dto.url) != UpdatePackageKind.Unknown)
+            {
+                dlUrl = dto.url;
             }
 
             if (!string.IsNullOrWhiteSpace(dlUrl))
@@ -876,7 +884,7 @@ namespace ADD_in_TTVB
                 }
                 else if (name.EndsWith(".zip"))
                 {
-                    score = 70;
+                    score = name.StartsWith("add-in_ttvb_", StringComparison.OrdinalIgnoreCase) ? 75 : 70;
                 }
                 else if (name.EndsWith(".vsto"))
                 {

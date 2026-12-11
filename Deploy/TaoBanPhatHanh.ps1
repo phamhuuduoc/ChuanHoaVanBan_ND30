@@ -120,91 +120,111 @@ function Compress-FolderWithRetry([string]$SourceFolder, [string]$DestinationZip
 Compress-FolderWithRetry -SourceFolder $stageDir -DestinationZip $zipPath
 Remove-Item -LiteralPath $stageDir -Recurse -Force
 
-# 4b. Goi cai dat hoan chinh cho may nguoi dung ca nhan
+# 4b. Goi cai dat gon 3 file duy nhat (Setup EXE + Huong dan TXT + Go cai dat EXE)
 $installerDirName = "GoiCaiDat_ADD-in_TTVB_v$Version"
 $installerDir = Join-Path $outDir $installerDirName
 if (Test-Path $installerDir) { Remove-Item -LiteralPath $installerDir -Recurse -Force }
 New-Item -ItemType Directory -Path $installerDir -Force | Out-Null
 
-$addInFilesDir = Join-Path $installerDir 'AddInFiles'
-New-Item -ItemType Directory -Path $addInFilesDir -Force | Out-Null
-foreach ($f in $filesToPack) {
-    $srcFile = Join-Path $releaseBin $f
-    if (Test-Path $srcFile) {
-        Copy-Item -LiteralPath $srcFile -Destination $addInFilesDir -Force
-    }
+$cscCandidates = @(
+    'C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe',
+    'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+)
+$cscExe = $cscCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $cscExe) {
+    Write-Error "Khong tim thay trinh bien dich csc.exe (.NET Framework 4.0)."
 }
 
-# Trich xuat chung chi cong khai (.cer) tu manifest .vsto de dinh kem vao goi cai dat
-$vstoForCert = Join-Path $addInFilesDir 'ADD-in TTVB.vsto'
-$cerDest = Join-Path $installerDir 'ADD-in_TTVB_ChungChi.cer'
-if (Test-Path -LiteralPath $vstoForCert) {
-    [xml]$vXml = Get-Content -LiteralPath $vstoForCert -Encoding UTF8
-    $cNode = $vXml.SelectSingleNode('//*[local-name()="X509Certificate"]')
-    if ($cNode -and -not [string]::IsNullOrWhiteSpace($cNode.InnerText)) {
-        $cerBytes = [Convert]::FromBase64String($cNode.InnerText.Trim())
-        [System.IO.File]::WriteAllBytes($cerDest, $cerBytes)
-    }
+$launcherCs = Join-Path $deployDir 'InstallerSrc\SetupLauncher.cs'
+if (-not (Test-Path -LiteralPath $launcherCs)) {
+    Write-Error "Khong tim thay ma nguon trinh cai dat: $launcherCs"
 }
 
-# Kem ban ClickOnce Publish (setup.exe + .vsto + Application Files + script cai dat tin cay)
-$clickOnceDir = Join-Path $installerDir 'ClickOnce_Setup'
-New-Item -ItemType Directory -Path $clickOnceDir -Force | Out-Null
-$appPublishFallback = Join-Path $releaseBin 'app.publish'
-if (Test-Path (Join-Path $publishDir 'ADD-in TTVB.vsto')) {
-    Copy-Item -Path (Join-Path $publishDir '*') -Destination $clickOnceDir -Recurse -Force
-}
-elseif (Test-Path (Join-Path $appPublishFallback 'ADD-in TTVB.vsto')) {
-    Copy-Item -Path (Join-Path $appPublishFallback '*') -Destination $clickOnceDir -Recurse -Force
-}
+$logoIco = Join-Path $projDir 'Resources\logo.ico'
+$logoPng = Join-Path $projDir 'Resources\logo.png'
+$pfxFile = Join-Path $projDir 'ADD-in TTVB_CodeSign.pfx'
 
-if (Test-Path -LiteralPath $cerDest) {
-    Copy-Item -LiteralPath $cerDest -Destination (Join-Path $clickOnceDir 'ADD-in_TTVB_ChungChi.cer') -Force
-}
-
-$clickOnceBat = @"
-@echo off
-title Cai dat ADD-in TTVB (ClickOnce Tin cay)
-chcp 65001 >nul
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\Install-Addin.ps1" -UseClickOnce
-pause
+$verAsmCs = Join-Path $outDir "_SetupAsmVer_$Version.cs"
+$verAsmCode = @"
+using System.Reflection;
+[assembly: AssemblyTitle("ADD-in TTVB Installer")]
+[assembly: AssemblyProduct("ADD-in TTVB")]
+[assembly: AssemblyCompany("Được Phạm • IT Engineer")]
+[assembly: AssemblyCopyright("Copyright © 2026 Được Phạm")]
+[assembly: AssemblyVersion("$Version")]
+[assembly: AssemblyFileVersion("$Version")]
 "@
-[System.IO.File]::WriteAllText((Join-Path $clickOnceDir 'CaiDat_ClickOnce_TinCay.bat'), $clickOnceBat, [System.Text.Encoding]::ASCII)
+[System.IO.File]::WriteAllText($verAsmCs, $verAsmCode, (New-Object System.Text.UTF8Encoding($true)))
 
-Copy-Item -LiteralPath (Join-Path $deployDir 'CaiDat_AddIn.bat') -Destination $installerDir -Force
-Copy-Item -LiteralPath (Join-Path $deployDir 'Install-Addin.ps1') -Destination $installerDir -Force
-Copy-Item -LiteralPath (Join-Path $deployDir 'GoCaiDat_AddIn.bat') -Destination $installerDir -Force
-Copy-Item -LiteralPath (Join-Path $deployDir 'Uninstall-Addin.ps1') -Destination $installerDir -Force
+$setupExePath = Join-Path $installerDir 'Setup_ADD-in_TTVB.exe'
+$uninstallExePath = Join-Path $installerDir 'GoCaiDat_ADD-in_TTVB.exe'
+
+$netFxDir = Split-Path -Parent $cscExe
+$refComp = Join-Path $netFxDir 'System.IO.Compression.dll'
+$refCompFs = Join-Path $netFxDir 'System.IO.Compression.FileSystem.dll'
+
+# Bien dich Setup_ADD-in_TTVB.exe (nhung san ZIP + logo)
+& $cscExe /nologo /target:winexe /platform:anycpu /optimize+ /utf8output `
+    "/out:$setupExePath" `
+    "/win32icon:$logoIco" `
+    "/resource:$zipPath,Payload.zip" `
+    "/resource:$logoPng,logo.png" `
+    "/r:System.dll" "/r:System.Drawing.dll" "/r:System.Windows.Forms.dll" "/r:System.Xml.dll" `
+    "/r:$refComp" "/r:$refCompFs" `
+    "$launcherCs" "$verAsmCs"
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Bien dich Setup_ADD-in_TTVB.exe that bai."
+}
+
+# Bien dich GoCaiDat_ADD-in_TTVB.exe
+& $cscExe /nologo /target:winexe /platform:anycpu /optimize+ /utf8output /define:UNINSTALLER `
+    "/out:$uninstallExePath" `
+    "/win32icon:$logoIco" `
+    "/resource:$logoPng,logo.png" `
+    "/r:System.dll" "/r:System.Drawing.dll" "/r:System.Windows.Forms.dll" "/r:System.Xml.dll" `
+    "/r:$refComp" "/r:$refCompFs" `
+    "$launcherCs" "$verAsmCs"
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Bien dich GoCaiDat_ADD-in_TTVB.exe that bai."
+}
+
+Remove-Item -LiteralPath $verAsmCs -Force -ErrorAction SilentlyContinue
+
+# Ky so Authenticode cho ca 2 file EXE bang chung chi ca nhan
+if (Test-Path -LiteralPath $pfxFile) {
+    $signCert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxFile)
+    Set-AuthenticodeSignature -FilePath $setupExePath -Certificate $signCert -HashAlgorithm SHA256 | Out-Null
+    Set-AuthenticodeSignature -FilePath $uninstallExePath -Certificate $signCert -HashAlgorithm SHA256 | Out-Null
+}
 
 $readmeText = @"
 HƯỚNG DẪN CÀI ĐẶT ADD-IN CHUẨN HÓA VĂN BẢN (ADD-IN TTVB v$Version)
 Tác giả: Được Phạm • IT Engineer
 ========================================================================
 
-CÁCH 1 (KHUYÊN DÙNG - CÀI ĐẶT NHANH VÀ TỰ TIN CẬY CHỨNG CHỈ):
-1. Đóng toàn bộ cửa sổ Microsoft Word đang mở.
-2. Giải nén toàn bộ file .zip ra một thư mục trên máy (ví dụ: C:\ADD-in_TTVB).
-3. Nhấp đúp chạy file: CaiDat_AddIn.bat
-   (Hoặc nhấp chuột phải -> "Run as administrator" để không hiện hộp thoại hỏi chứng chỉ).
-   Nếu Windows có hỏi xác nhận cài chứng chỉ tin cậy ("Security Warning"), bấm YES / CÓ.
-4. Mở Microsoft Word lên, trên thanh công cụ sẽ xuất hiện 2 tab:
-   - Thể thức NĐ 30 (Dành cho văn bản hành chính, cơ quan, trường học)
-   - Thể thức Đảng (05-HD) (Dành cho văn bản của Đảng theo Hướng dẫn 05-HD/VPTW)
+Bộ cài đặt gồm đúng 3 tệp duy nhất:
+  1. Setup_ADD-in_TTVB.exe     : Chạy tệp này để CÀI ĐẶT / NÂNG CẤP.
+  2. HuongDan_CaiDat.txt       : Tệp hướng dẫn bạn đang đọc.
+  3. GoCaiDat_ADD-in_TTVB.exe  : Chạy tệp này khi cần GỠ CÀI ĐẶT.
 
-LƯU Ý QUAN TRỌNG VỀ LỖI "...certificate or its location is not trusted":
-- Không nhấp đúp trực tiếp vào ClickOnce_Setup\ADD-in TTVB.vsto khi máy chưa cài chứng chỉ tin cậy!
-- Nếu vẫn muốn cài theo kiểu ClickOnce của Microsoft, hãy chạy:
-  ClickOnce_Setup\CaiDat_ClickOnce_TinCay.bat (script sẽ tự gỡ chặn file tải về & cài chứng chỉ trước khi chạy .vsto).
+CÁCH CÀI ĐẶT (30 GIÂY):
+1. Đóng toàn bộ cửa sổ Microsoft Word đang mở.
+2. Nhấp đúp chạy file: Setup_ADD-in_TTVB.exe rồi bấm "Cài đặt ngay".
+   - Nếu Windows Defender SmartScreen hiện bảng xanh, bấm "More info" -> "Run anyway".
+   - Nếu Windows hiện hộp thoại "Security Warning" hỏi cài chứng chỉ tin cậy, bấm YES.
+3. Bấm "Mở Microsoft Word" -> dùng 2 tab:
+   - Thể thức NĐ 30 (Văn bản hành chính nhà nước, trường học)
+   - Thể thức Đảng (05-HD) (Văn bản của Đảng theo Hướng dẫn 05-HD/VPTW)
 
 GỠ CÀI ĐẶT:
-- Đóng Microsoft Word và chạy file: GoCaiDat_AddIn.bat
+- Đóng Word và nhấp đúp chạy: GoCaiDat_ADD-in_TTVB.exe -> bấm "Gỡ cài đặt ngay".
 
-CẬP NHẬT PHIÊN BẢN MỚI:
-- Sau khi cài, khi có bản mới, bấm nút "Cập nhật" trên thanh Ribbon Word để tải và nâng cấp tự động.
+CẬP NHẬT TỰ ĐỘNG SAU NÀY:
+- Bấm nút "Cập nhật" trên thanh Ribbon Word -> "Tải về & Cập nhật ngay".
 "@
 [System.IO.File]::WriteAllText((Join-Path $installerDir 'HuongDan_CaiDat.txt'), $readmeText, (New-Object System.Text.UTF8Encoding($true)))
 
-# Nen noi dung ben trong $installerDir de tranh tao thu muc long nhau khi user chon Extract All
+# Nen noi dung ben trong $installerDir (chi 3 file)
 $installerZipPath = Join-Path $outDir "$installerDirName.zip"
 if (Test-Path $installerZipPath) { Remove-Item -LiteralPath $installerZipPath -Force }
 Compress-FolderWithRetry -SourceFolder $installerDir -DestinationZip $installerZipPath

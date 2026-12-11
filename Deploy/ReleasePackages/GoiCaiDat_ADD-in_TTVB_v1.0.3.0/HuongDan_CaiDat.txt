@@ -1,0 +1,23 @@
+﻿HƯỚNG DẪN CÀI ĐẶT ADD-IN CHUẨN HÓA VĂN BẢN (ADD-IN TTVB v1.0.3.0)
+Tác giả: Được Phạm • IT Engineer
+========================================================================
+
+Bộ cài đặt gồm đúng 3 tệp duy nhất:
+  1. Setup_ADD-in_TTVB.exe     : Chạy tệp này để CÀI ĐẶT / NÂNG CẤP.
+  2. HuongDan_CaiDat.txt       : Tệp hướng dẫn bạn đang đọc.
+  3. GoCaiDat_ADD-in_TTVB.exe  : Chạy tệp này khi cần GỠ CÀI ĐẶT.
+
+CÁCH CÀI ĐẶT (30 GIÂY):
+1. Đóng toàn bộ cửa sổ Microsoft Word đang mở.
+2. Nhấp đúp chạy file: Setup_ADD-in_TTVB.exe rồi bấm "Cài đặt ngay".
+   - Nếu Windows Defender SmartScreen hiện bảng xanh, bấm "More info" -> "Run anyway".
+   - Nếu Windows hiện hộp thoại "Security Warning" hỏi cài chứng chỉ tin cậy, bấm YES.
+3. Bấm "Mở Microsoft Word" -> dùng 2 tab:
+   - Thể thức NĐ 30 (Văn bản hành chính nhà nước, trường học)
+   - Thể thức Đảng (05-HD) (Văn bản của Đảng theo Hướng dẫn 05-HD/VPTW)
+
+GỠ CÀI ĐẶT:
+- Đóng Word và nhấp đúp chạy: GoCaiDat_ADD-in_TTVB.exe -> bấm "Gỡ cài đặt ngay".
+
+CẬP NHẬT TỰ ĐỘNG SAU NÀY:
+- Bấm nút "Cập nhật" trên thanh Ribbon Word -> "Tải về & Cập nhật ngay".
