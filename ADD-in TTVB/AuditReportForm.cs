@@ -24,7 +24,7 @@ namespace ADD_in_TTVB
         {
             _app = app;
             _config = config;
-            _issues = issues;
+            _issues = issues ?? new List<AuditIssue>();
             _mode = mode;
 
             bool isParty = _mode == DocumentStandardMode.Dang36HD;

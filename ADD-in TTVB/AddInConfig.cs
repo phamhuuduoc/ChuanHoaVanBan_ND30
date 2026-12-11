@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Xml;
 using System.Xml.Serialization;
 
 namespace ADD_in_TTVB
@@ -427,9 +428,15 @@ namespace ADD_in_TTVB
                 if (File.Exists(path))
                 {
                     XmlSerializer serializer = new XmlSerializer(typeof(AddInConfig));
-                    using (FileStream fs = File.OpenRead(path))
+                    XmlReaderSettings readerSettings = new XmlReaderSettings
                     {
-                        if (serializer.Deserialize(fs) is AddInConfig loaded)
+                        DtdProcessing = DtdProcessing.Prohibit,
+                        XmlResolver = null
+                    };
+                    using (FileStream fs = File.OpenRead(path))
+                    using (XmlReader reader = XmlReader.Create(fs, readerSettings))
+                    {
+                        if (serializer.Deserialize(reader) is AddInConfig loaded)
                         {
                             loaded.Normalize();
                             return loaded;
@@ -462,9 +469,35 @@ namespace ADD_in_TTVB
             }
 
             XmlSerializer serializer = new XmlSerializer(typeof(AddInConfig));
-            using (FileStream fs = File.Create(path))
+            string tempPath = path + ".tmp." + Guid.NewGuid().ToString("N");
+            try
             {
-                serializer.Serialize(fs, this);
+                using (FileStream fs = File.Create(tempPath))
+                {
+                    serializer.Serialize(fs, this);
+                }
+
+                if (File.Exists(path))
+                {
+                    File.Copy(tempPath, path, overwrite: true);
+                }
+                else
+                {
+                    File.Move(tempPath, path);
+                }
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        File.Delete(tempPath);
+                    }
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -515,25 +548,11 @@ namespace ADD_in_TTVB
                 return;
             }
             string clean = word.Trim();
-            if (string.IsNullOrWhiteSpace(UpdateFeedUrl))
-            {
-                UpdateFeedUrl = DefaultUpdateFeedUrl;
-            }
-            else
-            {
-                UpdateFeedUrl = UpdateFeedUrl.Trim();
-            }
-
             if (IgnoredWords == null)
             {
                 IgnoredWords = new List<string>();
             }
 
-            if (TeacherSignature == null)
-            {
-                TeacherSignature = new TeacherSignatureSettings();
-            }
-            TeacherSignature.Normalize();
             foreach (string existing in IgnoredWords)
             {
                 if (string.Equals(existing, clean, StringComparison.OrdinalIgnoreCase))
@@ -596,10 +615,6 @@ namespace ADD_in_TTVB
             PartyBottomMarginMm = Clamp(PartyBottomMarginMm, 20f, 25f, 20f);
             PartyLeftMarginMm = Clamp(PartyLeftMarginMm, 30f, 35f, 30f);
             PartyRightMarginMm = Clamp(PartyRightMarginMm, 15f, 20f, 15f);
-            if (MirrorMargins && !PartyMirrorMargins)
-            {
-                PartyMirrorMargins = true;
-            }
             if (PartyBodyFontSize < 14f || PartyBodyFontSize > 15f)
             {
                 PartyBodyFontSize = 14f;

@@ -6,10 +6,14 @@ using System.IO.Compression;
 using System.Net;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Security;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml;
 using Microsoft.Win32;
 
 namespace ADD_in_TTVB
@@ -49,6 +53,7 @@ namespace ADD_in_TTVB
         private const string WordAddinRegSubKey = @"Software\Microsoft\Office\Word\Addins\ADD-in TTVB";
         private const string GitHubAcceptHeader = "application/vnd.github+json";
         private const string UserAgentHeader = "ADD-in-TTVB-Updater/1.0";
+        private const string TrustedPublisherThumbprint = "B74DDA8ACC33CA09C8D579CF58A187DD61BADA61";
 
         public static Version GetCurrentVersion()
         {
@@ -241,6 +246,7 @@ namespace ADD_in_TTVB
             }
 
             EnsureTlsSupport();
+            EnsureSafeSourceUrl(release.DownloadUrl);
 
             string stagingRoot = CreateStagingDirectory();
             string fileName = !string.IsNullOrWhiteSpace(release.PackageFileName)
@@ -269,7 +275,7 @@ namespace ADD_in_TTVB
             }
             else
             {
-                using (WebClient client = new WebClient())
+                using (SecureHttpsWebClient client = new SecureHttpsWebClient())
                 {
                     client.Headers[HttpRequestHeader.UserAgent] = UserAgentHeader;
                     client.DownloadProgressChanged += (s, e) =>
@@ -292,11 +298,19 @@ namespace ADD_in_TTVB
 
             if (!string.IsNullOrWhiteSpace(release.ExpectedSha256))
             {
-                string actualHash = ComputeSha256Hex(destinationPath);
-                if (!string.Equals(actualHash, release.ExpectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                string expectedClean = release.ExpectedSha256.Trim();
+                if (!Regex.IsMatch(expectedClean, "^[0-9a-fA-F]{64}$"))
                 {
+                    TryDeleteFile(destinationPath);
+                    throw new InvalidDataException("Mã kiểm tra SHA-256 từ máy chủ không đúng định dạng hợp lệ.");
+                }
+
+                string actualHash = ComputeSha256Hex(destinationPath);
+                if (!string.Equals(actualHash, expectedClean, StringComparison.OrdinalIgnoreCase))
+                {
+                    TryDeleteFile(destinationPath);
                     throw new InvalidDataException(
-                        "Mã kiểm tra toàn vẹn SHA-256 không khớp. Vui lòng thử tải lại hoặc liên hệ tác giả.");
+                        "Mã kiểm tra toàn vẹn SHA-256 không khớp. Tệp có thể bị chỉnh sửa hoặc tải lỗi.");
                 }
             }
 
@@ -347,16 +361,19 @@ namespace ADD_in_TTVB
                     Directory.Delete(extractDir, true);
                 }
 
-                ZipFile.ExtractToDirectory(downloadedPackagePath, extractDir);
+                SafeExtractZip(downloadedPackagePath, extractDir);
                 string payloadRoot = ResolveExtractedPayloadDirectory(extractDir);
+                VerifyPackagePublisherTrust(kind, payloadRoot);
                 psScript = BuildZipUpdaterScript(wordProcessId, payloadRoot, targetDir, wordExePath, workDir);
             }
             else if (kind == UpdatePackageKind.ExeInstaller || kind == UpdatePackageKind.MsiInstaller)
             {
+                VerifyPackagePublisherTrust(kind, downloadedPackagePath);
                 psScript = BuildInstallerUpdaterScript(wordProcessId, downloadedPackagePath, kind, wordExePath, workDir);
             }
             else if (kind == UpdatePackageKind.VstoManifest)
             {
+                VerifyPackagePublisherTrust(kind, downloadedPackagePath);
                 psScript = BuildVstoUpdaterScript(wordProcessId, downloadedPackagePath, wordExePath, workDir);
             }
             else
@@ -557,6 +574,7 @@ namespace ADD_in_TTVB
             sb.AppendLine("        if ($cNode -and -not [string]::IsNullOrWhiteSpace($cNode.InnerText)) {");
             sb.AppendLine("            $cb = [Convert]::FromBase64String($cNode.InnerText.Trim())");
             sb.AppendLine("            $x509 = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(, $cb)");
+            sb.AppendLine($"            if ($x509.Thumbprint -ne '{TrustedPublisherThumbprint}') {{ throw 'Untrusted update certificate.' }}");
             sb.AppendLine("            foreach ($sn in @('Root', 'TrustedPublisher')) {");
             sb.AppendLine("                $st = New-Object System.Security.Cryptography.X509Certificates.X509Store($sn, 'CurrentUser')");
             sb.AppendLine("                $st.Open('ReadWrite')");
@@ -702,6 +720,8 @@ namespace ADD_in_TTVB
 
         private static string FetchManifestContent(string source)
         {
+            EnsureSafeSourceUrl(source);
+
             if (TryGetLocalPath(source, out string localPath))
             {
                 if (Directory.Exists(localPath))
@@ -723,10 +743,18 @@ namespace ADD_in_TTVB
             req.ReadWriteTimeout = 12000;
 
             using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
-            using (Stream stream = resp.GetResponseStream())
-            using (StreamReader reader = new StreamReader(stream ?? Stream.Null, Encoding.UTF8))
             {
-                return reader.ReadToEnd();
+                if (resp.ResponseUri != null &&
+                    !string.Equals(resp.ResponseUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new SecurityException("Từ chối chuyển hướng sang giao thức HTTP không mã hóa.");
+                }
+
+                using (Stream stream = resp.GetResponseStream())
+                using (StreamReader reader = new StreamReader(stream ?? Stream.Null, Encoding.UTF8))
+                {
+                    return reader.ReadToEnd();
+                }
             }
         }
 
@@ -816,6 +844,7 @@ namespace ADD_in_TTVB
             string dlUrl = FirstNonEmpty(dto.downloadUrl, dto.packageUrl);
             string fileName = FirstNonEmpty(dto.fileName, string.Empty);
             long size = dto.sizeBytes;
+            string assetDigestSha256 = string.Empty;
 
             if (string.IsNullOrWhiteSpace(dlUrl) && dto.assets != null && dto.assets.Count > 0)
             {
@@ -825,6 +854,7 @@ namespace ADD_in_TTVB
                     dlUrl = bestAsset.browser_download_url;
                     fileName = bestAsset.name;
                     size = bestAsset.size;
+                    assetDigestSha256 = ExtractSha256FromDigest(bestAsset.digest);
                 }
             }
 
@@ -854,7 +884,7 @@ namespace ADD_in_TTVB
                 DownloadUrl = dlUrl,
                 FileName = fileName,
                 SizeBytes = size,
-                Sha256 = FirstNonEmpty(dto.sha256, string.Empty),
+                Sha256 = FirstNonEmpty(dto.sha256, assetDigestSha256, string.Empty),
                 HtmlUrl = FirstNonEmpty(dto.html_url, sourceUrl)
             };
             return true;
@@ -926,7 +956,7 @@ namespace ADD_in_TTVB
             }
 
             if (Uri.TryCreate(rawDownloadUrl, UriKind.Absolute, out Uri abs) &&
-                (abs.Scheme == Uri.UriSchemeHttp || abs.Scheme == Uri.UriSchemeHttps || abs.IsFile))
+                (abs.Scheme == Uri.UriSchemeHttps || abs.IsFile))
             {
                 return rawDownloadUrl;
             }
@@ -1002,11 +1032,211 @@ namespace ADD_in_TTVB
 
         private static string CreateStagingDirectory()
         {
+            string randomToken = Guid.NewGuid().ToString("N").Substring(0, 8);
             string dir = Path.Combine(
                 Path.GetTempPath(),
-                "ADDinTTVB_Update_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                "ADDinTTVB_Update_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + randomToken);
             Directory.CreateDirectory(dir);
             return dir;
+        }
+
+        private static void EnsureSafeSourceUrl(string source)
+        {
+            if (string.IsNullOrWhiteSpace(source))
+            {
+                throw new ArgumentException("Đường dẫn nguồn cập nhật bị rỗng.");
+            }
+
+            if (TryGetLocalPath(source, out _))
+            {
+                return;
+            }
+
+            if (Uri.TryCreate(source, UriKind.Absolute, out Uri uri))
+            {
+                if (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                throw new SecurityException(
+                    $"Từ chối kết nối không mã hóa ({uri.Scheme}://). Vui lòng dùng đường dẫn HTTPS hoặc thư mục nội bộ.");
+            }
+
+            throw new ArgumentException($"Nguồn cập nhật không hợp lệ: {source}");
+        }
+
+        private static void SafeExtractZip(string zipPath, string extractDir)
+        {
+            Directory.CreateDirectory(extractDir);
+            string rootFull = Path.GetFullPath(extractDir)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+            using (ZipArchive archive = ZipFile.OpenRead(zipPath))
+            {
+                foreach (ZipArchiveEntry entry in archive.Entries)
+                {
+                    if (string.IsNullOrEmpty(entry.Name))
+                    {
+                        continue;
+                    }
+
+                    string destPath = Path.GetFullPath(Path.Combine(extractDir, entry.FullName));
+                    if (!destPath.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new SecurityException($"Phát hiện đường dẫn giải nén không an toàn (Zip-Slip): {entry.FullName}");
+                    }
+
+                    string destParent = Path.GetDirectoryName(destPath);
+                    if (!string.IsNullOrEmpty(destParent) && !Directory.Exists(destParent))
+                    {
+                        Directory.CreateDirectory(destParent);
+                    }
+
+                    entry.ExtractToFile(destPath, overwrite: true);
+                }
+            }
+        }
+
+        private static void VerifyPackagePublisherTrust(UpdatePackageKind kind, string targetPath)
+        {
+            if (kind == UpdatePackageKind.ZipPackage)
+            {
+                string vstoPath = Path.Combine(targetPath, "ADD-in TTVB.vsto");
+                string dllPath = Path.Combine(targetPath, "ADD-in TTVB.dll");
+                if (!File.Exists(vstoPath) || !File.Exists(dllPath))
+                {
+                    throw new InvalidDataException("Gói ZIP cập nhật thiếu ADD-in TTVB.vsto hoặc ADD-in TTVB.dll.");
+                }
+
+                VerifyVstoEmbeddedCertificate(vstoPath);
+
+                string manifestPath = Path.Combine(targetPath, "ADD-in TTVB.dll.manifest");
+                if (File.Exists(manifestPath))
+                {
+                    VerifyVstoEmbeddedCertificate(manifestPath);
+                }
+                return;
+            }
+
+            if (kind == UpdatePackageKind.VstoManifest)
+            {
+                VerifyVstoEmbeddedCertificate(targetPath);
+                return;
+            }
+
+            if (kind == UpdatePackageKind.ExeInstaller || kind == UpdatePackageKind.MsiInstaller)
+            {
+                X509Certificate baseCert;
+                try
+                {
+                    baseCert = X509Certificate.CreateFromSignedFile(targetPath);
+                }
+                catch
+                {
+                    TryDeleteFile(targetPath);
+                    throw new SecurityException("Tệp cài đặt cập nhật chưa được ký số Authenticode hợp lệ.");
+                }
+
+                using (X509Certificate2 cert2 = new X509Certificate2(baseCert))
+                {
+                    string thumb = (cert2.Thumbprint ?? string.Empty).Replace(" ", string.Empty);
+                    if (!string.Equals(thumb, TrustedPublisherThumbprint, StringComparison.OrdinalIgnoreCase))
+                    {
+                        TryDeleteFile(targetPath);
+                        throw new SecurityException(
+                            $"Chữ ký số tệp cài đặt không khớp tác giả phát hành ({thumb}).");
+                    }
+                }
+            }
+        }
+
+        private static void VerifyVstoEmbeddedCertificate(string xmlManifestPath)
+        {
+            XmlDocument doc = new XmlDocument { XmlResolver = null };
+            XmlReaderSettings settings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            };
+            using (XmlReader reader = XmlReader.Create(xmlManifestPath, settings))
+            {
+                doc.Load(reader);
+            }
+
+            XmlNode certNode = doc.SelectSingleNode("//*[local-name()='X509Certificate']");
+            if (certNode == null || string.IsNullOrWhiteSpace(certNode.InnerText))
+            {
+                throw new SecurityException(
+                    $"Tệp {Path.GetFileName(xmlManifestPath)} không chứa chứng chỉ chữ ký số.");
+            }
+
+            byte[] rawBytes = Convert.FromBase64String(certNode.InnerText.Trim());
+            using (X509Certificate2 cert = new X509Certificate2(rawBytes))
+            {
+                string thumb = (cert.Thumbprint ?? string.Empty).Replace(" ", string.Empty);
+                if (!string.Equals(thumb, TrustedPublisherThumbprint, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new SecurityException(
+                        $"Chứng chỉ trong {Path.GetFileName(xmlManifestPath)} không khớp tác giả phát hành ({thumb}).");
+                }
+            }
+        }
+
+        private static string ExtractSha256FromDigest(string digest)
+        {
+            if (string.IsNullOrWhiteSpace(digest))
+            {
+                return string.Empty;
+            }
+
+            string clean = digest.Trim();
+            if (clean.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            {
+                clean = clean.Substring("sha256:".Length).Trim();
+            }
+
+            return Regex.IsMatch(clean, "^[0-9a-fA-F]{64}$") ? clean : string.Empty;
+        }
+
+        private static void TryDeleteFile(string path)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private sealed class SecureHttpsWebClient : WebClient
+        {
+            protected override WebResponse GetWebResponse(WebRequest request)
+            {
+                WebResponse response = base.GetWebResponse(request);
+                ValidateHttpsResponse(response);
+                return response;
+            }
+
+            protected override WebResponse GetWebResponse(WebRequest request, IAsyncResult result)
+            {
+                WebResponse response = base.GetWebResponse(request, result);
+                ValidateHttpsResponse(response);
+                return response;
+            }
+
+            private static void ValidateHttpsResponse(WebResponse response)
+            {
+                if (response?.ResponseUri != null &&
+                    !string.Equals(response.ResponseUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new SecurityException("Từ chối chuyển hướng tải gói cập nhật sang giao thức HTTP không mã hóa.");
+                }
+            }
         }
 
         private static string ComputeSha256Hex(string filePath)
@@ -1028,12 +1258,26 @@ namespace ADD_in_TTVB
         {
             try
             {
-                ServicePointManager.SecurityProtocol |=
-                    SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                // Chỉ bật TLS 1.2 (và TLS 1.3 nếu hệ điều hành hỗ trợ), tránh TLS 1.0/1.1 yếu
+                SecurityProtocolType secure = SecurityProtocolType.Tls12;
+                try
+                {
+                    secure |= (SecurityProtocolType)12288; // SecurityProtocolType.Tls13
+                }
+                catch
+                {
+                }
+                ServicePointManager.SecurityProtocol = secure;
             }
             catch
             {
-                // Bỏ qua trên hệ thống không hỗ trợ enum mới hơn
+                try
+                {
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -1121,6 +1365,7 @@ namespace ADD_in_TTVB
             [DataMember] public string name { get; set; }
             [DataMember] public string browser_download_url { get; set; }
             [DataMember] public long size { get; set; }
+            [DataMember] public string digest { get; set; }
         }
     }
 }

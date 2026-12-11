@@ -516,7 +516,7 @@ namespace ADD_in_TTVB
         }
 
         // =========================================================================
-        // NHÓM SỰ KIỆN TAB 2: THỂ THỨC VĂN BẢN CỦA ĐẢNG (HƯỚNG DẪN 36-HD/VPTW)
+        // NHÓM SỰ KIỆN TAB 2: THỂ THỨC VĂN BẢN CỦA ĐẢNG (HƯỚNG DẪN 05-HD/VPTW)
         // =========================================================================
 
         private void btnDangChuanHoaTrang_Click(object sender, RibbonControlEventArgs e)
@@ -530,7 +530,7 @@ namespace ADD_in_TTVB
             {
                 AddInConfig cfg = GetConfig();
                 PageSetupResult result = default(PageSetupResult);
-                DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa trang A4 (Đảng 36-HD)", () =>
+                DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa trang A4 (Đảng 05-HD)", () =>
                 {
                     result = PartyDocumentStandardizer.StandardizePageSetup(app, doc, cfg);
                 });
@@ -540,8 +540,8 @@ namespace ADD_in_TTVB
                     : string.Empty;
 
                 MessageBox.Show(
-                    $"Đã chuẩn hóa khổ giấy A4 và lề Đảng 36-HD (Trên {cfg.PartyTopMarginMm}mm, Dưới {cfg.PartyBottomMarginMm}mm, Trái {cfg.PartyLeftMarginMm}mm, Phải {cfg.PartyRightMarginMm}mm) cho {result.TotalSections} Section!{landscapeNote}",
-                    "Hướng dẫn 36-HD/VPTW",
+                    $"Đã chuẩn hóa khổ giấy A4 và lề Đảng 05-HD (Trên {cfg.PartyTopMarginMm}mm, Dưới {cfg.PartyBottomMarginMm}mm, Trái {cfg.PartyLeftMarginMm}mm, Phải {cfg.PartyRightMarginMm}mm) cho {result.TotalSections} Section!{landscapeNote}",
+                    "Hướng dẫn 05-HD/VPTW",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
@@ -562,7 +562,7 @@ namespace ADD_in_TTVB
             {
                 AddInConfig cfg = GetConfig();
                 ParagraphResult result = default(ParagraphResult);
-                DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa đoạn văn (Đảng 36-HD)", () =>
+                DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa đoạn văn (Đảng 05-HD)", () =>
                 {
                     result = PartyDocumentStandardizer.StandardizeParagraphs(app, doc, cfg);
                 });
@@ -572,7 +572,7 @@ namespace ADD_in_TTVB
                 {
                     MessageBox.Show(
                         $"Đã chuẩn hóa {result.UpdatedCount} đoạn đang chọn theo chuẩn Đảng (Times New Roman {fontSpec}).",
-                        "Hướng dẫn 36-HD/VPTW",
+                        "Hướng dẫn 05-HD/VPTW",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                 }
@@ -580,7 +580,7 @@ namespace ADD_in_TTVB
                 {
                     MessageBox.Show(
                         $"Đã chuẩn hóa {result.UpdatedCount} đoạn nội dung ({fontSpec}) và bảo vệ {result.ProtectedCount} đoạn thể thức Đảng/bảng/tiêu đề/nơi nhận.",
-                        "Hướng dẫn 36-HD/VPTW",
+                        "Hướng dẫn 05-HD/VPTW",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
                 }
@@ -607,14 +607,14 @@ namespace ADD_in_TTVB
             {
                 AddInConfig cfg = GetConfig();
                 TableStandardizeResult result = default(TableStandardizeResult);
-                DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa bảng biểu (Đảng 36-HD)", () =>
+                DocumentStandardizer.RunInUndoTransaction(app, "Chuẩn hóa bảng biểu (Đảng 05-HD)", () =>
                 {
                     result = PartyDocumentStandardizer.StandardizeTables(app, doc, cfg);
                 });
 
                 MessageBox.Show(
                     $"Đã chuẩn hóa {result.UpdatedTables} bảng dữ liệu văn bản Đảng (Times New Roman, vừa khít trang, lặp tiêu đề đầu bảng) và bỏ qua {result.SkippedLayoutTables} bảng bố cục.",
-                    "Hướng dẫn 36-HD/VPTW",
+                    "Hướng dẫn 05-HD/VPTW",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }

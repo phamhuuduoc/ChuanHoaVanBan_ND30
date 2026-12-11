@@ -1128,14 +1128,31 @@ namespace ADD_in_TTVB
         private static bool IsNoiNhanItem(string text)
         {
             return StartsWithBulletDash(text) ||
-                   text.StartsWith("Lưu", StringComparison.OrdinalIgnoreCase) ||
+                   IsLuuArchivePrefix(text) ||
                    text.StartsWith("Như trên", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsArchiveEndLine(string text)
         {
             string trimmed = text.TrimStart('-', '\u2013', '\u2014', '•', '*', '+', ' ');
-            return trimmed.StartsWith("Lưu", StringComparison.OrdinalIgnoreCase);
+            return IsLuuArchivePrefix(trimmed);
+        }
+
+        private static bool IsLuuArchivePrefix(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            if (text.StartsWith("Lưu ý", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return text.Equals("Lưu", StringComparison.OrdinalIgnoreCase) ||
+                   text.StartsWith("Lưu:", StringComparison.OrdinalIgnoreCase) ||
+                   text.StartsWith("Lưu ", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsKinhGuiHeader(string text)

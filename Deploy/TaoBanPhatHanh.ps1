@@ -193,8 +193,14 @@ Remove-Item -LiteralPath $verAsmCs -Force -ErrorAction SilentlyContinue
 # Ky so Authenticode cho ca 2 file EXE bang chung chi ca nhan
 if (Test-Path -LiteralPath $pfxFile) {
     $signCert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxFile)
-    Set-AuthenticodeSignature -FilePath $setupExePath -Certificate $signCert -HashAlgorithm SHA256 | Out-Null
-    Set-AuthenticodeSignature -FilePath $uninstallExePath -Certificate $signCert -HashAlgorithm SHA256 | Out-Null
+    $sig1 = Set-AuthenticodeSignature -FilePath $setupExePath -Certificate $signCert -HashAlgorithm SHA256
+    $sig2 = Set-AuthenticodeSignature -FilePath $uninstallExePath -Certificate $signCert -HashAlgorithm SHA256
+    if ($sig1.Status -eq 'NotSigned' -or $sig2.Status -eq 'NotSigned') {
+        Write-Error "Ky so Authenticode that bai cho Setup/GoCaiDat EXE."
+    }
+}
+else {
+    Write-Error "Khong tim thay chung chi PFX ky so: $pfxFile"
 }
 
 $readmeText = @"

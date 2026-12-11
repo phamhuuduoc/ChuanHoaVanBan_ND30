@@ -151,6 +151,18 @@ namespace ADD_in_TTVB
             { '\u00EE', 'ỵ' }, { '\u00CE', 'Ỵ' }
         };
 
+        private static readonly Dictionary<string, string> VniTwoCharMap = BuildVniTwoCharMap();
+
+        private static Dictionary<string, string> BuildVniTwoCharMap()
+        {
+            Dictionary<string, string> map = new Dictionary<string, string>(VniTwoCharPairs.Length, StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> pair in VniTwoCharPairs)
+            {
+                map[pair.Key] = pair.Value;
+            }
+            return map;
+        }
+
         internal static bool IsTcvn3Font(string fontName)
         {
             return !string.IsNullOrEmpty(fontName) &&
@@ -192,19 +204,25 @@ namespace ADD_in_TTVB
                 return input;
             }
 
-            string working = input;
-            foreach (KeyValuePair<string, string> pair in VniTwoCharPairs)
+            // Duyệt một lượt từ trái sang phải để ký tự Unicode đã ghép cặp (ò, ó, ô...) không bị ánh xạ lại qua VniSingleMap.
+            StringBuilder sb = new StringBuilder(input.Length);
+            int i = 0;
+            while (i < input.Length)
             {
-                if (working.Contains(pair.Key))
+                if (i + 1 < input.Length)
                 {
-                    working = working.Replace(pair.Key, pair.Value);
+                    string pair = input.Substring(i, 2);
+                    if (VniTwoCharMap.TryGetValue(pair, out string mappedPair))
+                    {
+                        sb.Append(mappedPair);
+                        i += 2;
+                        continue;
+                    }
                 }
-            }
 
-            StringBuilder sb = new StringBuilder(working.Length);
-            foreach (char ch in working)
-            {
-                sb.Append(VniSingleMap.TryGetValue(ch, out char mapped) ? mapped : ch);
+                char ch = input[i];
+                sb.Append(VniSingleMap.TryGetValue(ch, out char mappedSingle) ? mappedSingle : ch);
+                i++;
             }
 
             return sb.ToString();

@@ -62,6 +62,7 @@ namespace ADDinTTVB.Installer
     internal static class InstallerCore
     {
         private const string AddInName = "ADD-in TTVB";
+        private const string ExpectedCertThumbprint = "B74DDA8ACC33CA09C8D579CF58A187DD61BADA61";
         private const string RegAddInSubKey = @"Software\Microsoft\Office\Word\Addins\ADD-in TTVB";
         private const string RegVstoInclusionKey = @"Software\Microsoft\VSTO\Security\Inclusion";
 
@@ -249,6 +250,9 @@ namespace ADDinTTVB.Installer
 
         private static void ExtractEmbeddedPayload(string targetDir)
         {
+            string rootFull = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
             Assembly asm = Assembly.GetExecutingAssembly();
             using (Stream stream = asm.GetManifestResourceStream("Payload.zip"))
             {
@@ -266,7 +270,12 @@ namespace ADDinTTVB.Installer
                             continue;
                         }
 
-                        string destPath = Path.Combine(targetDir, entry.FullName);
+                        string destPath = Path.GetFullPath(Path.Combine(targetDir, entry.FullName));
+                        if (!destPath.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new InvalidOperationException("Phát hiện đường dẫn tệp nén không hợp lệ (Zip-Slip): " + entry.FullName);
+                        }
+
                         string destDir = Path.GetDirectoryName(destPath);
                         if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
                         {
@@ -311,15 +320,29 @@ namespace ADDinTTVB.Installer
         private static void TrustVstoManifestCertificate(string vstoPath)
         {
             XmlDocument doc = new XmlDocument();
-            doc.Load(vstoPath);
+            doc.XmlResolver = null;
+            XmlReaderSettings readerSettings = new XmlReaderSettings();
+            readerSettings.DtdProcessing = DtdProcessing.Prohibit;
+            readerSettings.XmlResolver = null;
+            using (XmlReader xr = XmlReader.Create(vstoPath, readerSettings))
+            {
+                doc.Load(xr);
+            }
+
             XmlNode certNode = doc.SelectSingleNode("//*[local-name()='X509Certificate']");
             if (certNode == null || string.IsNullOrWhiteSpace(certNode.InnerText))
             {
-                return;
+                throw new InvalidOperationException("Tệp manifest VSTO không chứa chứng chỉ chữ ký số.");
             }
 
             byte[] rawBytes = Convert.FromBase64String(certNode.InnerText.Trim());
             X509Certificate2 cert = new X509Certificate2(rawBytes);
+            string actualThumbprint = (cert.Thumbprint ?? string.Empty).Replace(" ", string.Empty);
+            if (!string.Equals(actualThumbprint, ExpectedCertThumbprint, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Chứng chỉ chữ ký số trong gói cài đặt không khớp tác giả phát hành (" + actualThumbprint + ").");
+            }
 
             bool machineOk = false;
             if (IsAdministrator())
