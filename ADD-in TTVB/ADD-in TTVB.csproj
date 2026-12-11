@@ -312,33 +312,12 @@
   <Import Project="$(VSToolsPath)\OfficeTools\Microsoft.VisualStudio.Tools.Office.targets" Condition="'$(VSToolsPath)' != ''" />
   <!-- Tránh lỗi MSB4018 SetOffice2007AddInRegistration trong Visual Studio 64-bit khi máy chỉ cài VSTO Runtime 32-bit -->
   <Target Name="RegisterOfficeAddin" Condition="'$(VSTO_ProjectType)' == 'Application'">
-    <SetOffice2007AddInRegistration
-        Condition="'$([System.Environment]::Is64BitProcess)' != 'True' Or Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')"
-        Url="$(AbsolutePathToTheDeploymentManifest)"
-        AddInName="$(TargetName)"
-        OfficeApplication="$(OfficeApplication)"
-        FriendlyName="$(FriendlyName)"
-        Description="$(OfficeApplicationDescription)"
-        LoadBehavior="$(LoadBehavior)" />
-    <Exec
-        Condition="'$([System.Environment]::Is64BitProcess)' == 'True' And !Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')"
-        EnvironmentVariables="VSTO_MANIFEST_PATH=$(AbsolutePathToTheDeploymentManifest);VSTO_ADDIN_NAME=$(TargetName);VSTO_APP=$(OfficeApplication);VSTO_FRIENDLY=$(FriendlyName);VSTO_DESC=$(OfficeApplicationDescription);VSTO_LOAD=$(LoadBehavior)"
-        Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command &quot;$p='HKCU:\Software\Microsoft\Office\'+$env:VSTO_APP+'\Addins\'+$env:VSTO_ADDIN_NAME; if(!(Test-Path $p)){New-Item -Path $p -Force|Out-Null}; $u=([Uri]$env:VSTO_MANIFEST_PATH).AbsoluteUri+'|vstolocal'; Set-ItemProperty -Path $p -Name Manifest -Value $u; Set-ItemProperty -Path $p -Name FriendlyName -Value $env:VSTO_FRIENDLY; Set-ItemProperty -Path $p -Name Description -Value $env:VSTO_DESC; Set-ItemProperty -Path $p -Name LoadBehavior -Type DWord -Value ([int]$env:VSTO_LOAD)&quot;" />
+    <SetOffice2007AddInRegistration Condition="'$([System.Environment]::Is64BitProcess)' != 'True' Or Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')" Url="$(AbsolutePathToTheDeploymentManifest)" AddInName="$(TargetName)" OfficeApplication="$(OfficeApplication)" FriendlyName="$(FriendlyName)" Description="$(OfficeApplicationDescription)" LoadBehavior="$(LoadBehavior)" />
+    <Exec Condition="'$([System.Environment]::Is64BitProcess)' == 'True' And !Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')" EnvironmentVariables="VSTO_MANIFEST_PATH=$(AbsolutePathToTheDeploymentManifest);VSTO_ADDIN_NAME=$(TargetName);VSTO_APP=$(OfficeApplication);VSTO_FRIENDLY=$(FriendlyName);VSTO_DESC=$(OfficeApplicationDescription);VSTO_LOAD=$(LoadBehavior)" Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command &quot;$p='HKCU:\Software\Microsoft\Office\'+$env:VSTO_APP+'\Addins\'+$env:VSTO_ADDIN_NAME; if(!(Test-Path $p)){New-Item -Path $p -Force|Out-Null}; $u=([Uri]$env:VSTO_MANIFEST_PATH).AbsoluteUri+'|vstolocal'; Set-ItemProperty -Path $p -Name Manifest -Value $u; Set-ItemProperty -Path $p -Name FriendlyName -Value $env:VSTO_FRIENDLY; Set-ItemProperty -Path $p -Name Description -Value $env:VSTO_DESC; Set-ItemProperty -Path $p -Name LoadBehavior -Type DWord -Value ([int]$env:VSTO_LOAD)&quot;" />
   </Target>
   <Target Name="UnregisterOfficeAddin">
-    <SetOffice2007AddInRegistration
-        Condition="'$([System.Environment]::Is64BitProcess)' != 'True' Or Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')"
-        Url="$(AbsolutePathToTheDeploymentManifest)"
-        AddInName="$(TargetName)"
-        OfficeApplication="$(OfficeApplication)"
-        FriendlyName="$(FriendlyName)"
-        Description="$(OfficeApplicationDescription)"
-        LoadBehavior="$(LoadBehavior)"
-        Unregister="true" />
-    <Exec
-        Condition="'$([System.Environment]::Is64BitProcess)' == 'True' And !Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')"
-        EnvironmentVariables="VSTO_ADDIN_NAME=$(TargetName);VSTO_APP=$(OfficeApplication)"
-        Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command &quot;$p='HKCU:\Software\Microsoft\Office\'+$env:VSTO_APP+'\Addins\'+$env:VSTO_ADDIN_NAME; if(Test-Path $p){Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue}&quot;" />
+    <SetOffice2007AddInRegistration Condition="'$([System.Environment]::Is64BitProcess)' != 'True' Or Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')" Url="$(AbsolutePathToTheDeploymentManifest)" AddInName="$(TargetName)" OfficeApplication="$(OfficeApplication)" FriendlyName="$(FriendlyName)" Description="$(OfficeApplicationDescription)" LoadBehavior="$(LoadBehavior)" Unregister="true" />
+    <Exec Condition="'$([System.Environment]::Is64BitProcess)' == 'True' And !Exists('$(CommonProgramFiles)\Microsoft Shared\VSTO\vstoee.dll')" EnvironmentVariables="VSTO_ADDIN_NAME=$(TargetName);VSTO_APP=$(OfficeApplication)" Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command &quot;$p='HKCU:\Software\Microsoft\Office\'+$env:VSTO_APP+'\Addins\'+$env:VSTO_ADDIN_NAME; if(Test-Path $p){Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue}&quot;" />
   </Target>
   <!-- This section defines VSTO properties that describe the host-changeable project properties. -->
   <ProjectExtensions>
