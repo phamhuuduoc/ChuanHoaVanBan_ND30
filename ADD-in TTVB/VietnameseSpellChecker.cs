@@ -19,368 +19,20 @@ namespace ADD_in_TTVB
             "VNI-Times", "VNI-Helve", "VNI-Aptima", "VNI-Book", "VNI-Top", "ABC"
         };
 
-        private static readonly KeyValuePair<string, string>[] CommonTypos =
-        {
-            new KeyValuePair<string, string>("nghành", "ngành"),
-            new KeyValuePair<string, string>("xát nhập", "sáp nhập"),
-            new KeyValuePair<string, string>("sát nhập", "sáp nhập"),
-            new KeyValuePair<string, string>("suất sắc", "xuất sắc"),
-            new KeyValuePair<string, string>("xác xuất", "xác suất"),
-            new KeyValuePair<string, string>("sử lý", "xử lý"),
-            new KeyValuePair<string, string>("xữ lý", "xử lý"),
-            new KeyValuePair<string, string>("xử lí", "xử lý"),
-            new KeyValuePair<string, string>("bổ xung", "bổ sung"),
-            new KeyValuePair<string, string>("bỗ sung", "bổ sung"),
-            new KeyValuePair<string, string>("triễn khai", "triển khai"),
-            new KeyValuePair<string, string>("chuyển khai", "triển khai"),
-            new KeyValuePair<string, string>("kiễm tra", "kiểm tra"),
-            new KeyValuePair<string, string>("kiểm cha", "kiểm tra"),
-            new KeyValuePair<string, string>("kiễm điểm", "kiểm điểm"),
-            new KeyValuePair<string, string>("kiễm soát", "kiểm soát"),
-            new KeyValuePair<string, string>("nghiễm thu", "nghiệm thu"),
-            new KeyValuePair<string, string>("phát triễn", "phát triển"),
-            new KeyValuePair<string, string>("đề suất", "đề xuất"),
-            new KeyValuePair<string, string>("trao đỗi", "trao đổi"),
-            new KeyValuePair<string, string>("lảnh đạo", "lãnh đạo"),
-            new KeyValuePair<string, string>("lãnh đao", "lãnh đạo"),
-            new KeyValuePair<string, string>("lảnh tụ", "lãnh tụ"),
-            new KeyValuePair<string, string>("chỉ đao", "chỉ đạo"),
-            new KeyValuePair<string, string>("hướng dẩn", "hướng dẫn"),
-            new KeyValuePair<string, string>("hổ trợ", "hỗ trợ"),
-            new KeyValuePair<string, string>("nổ lực", "nỗ lực"),
-            new KeyValuePair<string, string>("nguyên tắt", "nguyên tắc"),
-            new KeyValuePair<string, string>("tắt cả", "tất cả"),
-            new KeyValuePair<string, string>("bắc buộc", "bắt buộc"),
-            new KeyValuePair<string, string>("bắt buột", "bắt buộc"),
-            new KeyValuePair<string, string>("khắt phục", "khắc phục"),
-            new KeyValuePair<string, string>("chặt chẻ", "chặt chẽ"),
-            new KeyValuePair<string, string>("rỏ ràng", "rõ ràng"),
-            new KeyValuePair<string, string>("đầy đũ", "đầy đủ"),
-            new KeyValuePair<string, string>("cụ thễ", "cụ thể"),
-            new KeyValuePair<string, string>("dữ kiến", "dự kiến"),
-            new KeyValuePair<string, string>("dữ trù", "dự trù"),
-            new KeyValuePair<string, string>("sữa chữa", "sửa chữa"),
-            new KeyValuePair<string, string>("chỉnh sữa", "chỉnh sửa"),
-            new KeyValuePair<string, string>("sữa đổi", "sửa đổi"),
-            new KeyValuePair<string, string>("sữa lỗi", "sửa lỗi"),
-            new KeyValuePair<string, string>("sữa bài", "sửa bài"),
-            new KeyValuePair<string, string>("sữa lại", "sửa lại"),
-            new KeyValuePair<string, string>("lổi", "lỗi"),
-            new KeyValuePair<string, string>("chính tã", "chính tả"),
-            new KeyValuePair<string, string>("thăm quan", "tham quan"),
-            new KeyValuePair<string, string>("kỉ luật", "kỷ luật"),
-            new KeyValuePair<string, string>("kĩ luật", "kỷ luật"),
-            new KeyValuePair<string, string>("kĩ thuật", "kỹ thuật"),
-            new KeyValuePair<string, string>("kĩ năng", "kỹ năng"),
-            new KeyValuePair<string, string>("kỉ năng", "kỹ năng"),
-            new KeyValuePair<string, string>("mĩ thuật", "mỹ thuật"),
-            new KeyValuePair<string, string>("lí luận", "lý luận"),
-            new KeyValuePair<string, string>("quản lí", "quản lý"),
-            new KeyValuePair<string, string>("qui định", "quy định"),
-            new KeyValuePair<string, string>("qui chế", "quy chế"),
-            new KeyValuePair<string, string>("qui trình", "quy trình"),
-            new KeyValuePair<string, string>("chuẩn đoán", "chẩn đoán"),
-            new KeyValuePair<string, string>("chuẫn hóa", "chuẩn hóa"),
-            new KeyValuePair<string, string>("giành cho", "dành cho"),
-            new KeyValuePair<string, string>("dành giải", "giành giải"),
-            new KeyValuePair<string, string>("chưng cầu", "trưng cầu"),
-            new KeyValuePair<string, string>("xúc tích", "súc tích"),
-            new KeyValuePair<string, string>("bàng giao", "bàn giao"),
-            new KeyValuePair<string, string>("trình bài", "trình bày"),
-            new KeyValuePair<string, string>("giãng dạy", "giảng dạy"),
-            new KeyValuePair<string, string>("giảng day", "giảng dạy"),
-            new KeyValuePair<string, string>("chủ trưong", "chủ trương"),
-            new KeyValuePair<string, string>("chủ chương", "chủ trương"),
-            new KeyValuePair<string, string>("tổng hộp", "tổng hợp"),
-            new KeyValuePair<string, string>("phối hộp", "phối hợp"),
-            new KeyValuePair<string, string>("nhiệm vủ", "nhiệm vụ"),
-            new KeyValuePair<string, string>("thực hiên", "thực hiện"),
-            new KeyValuePair<string, string>("thực hện", "thực hiện"),
-            new KeyValuePair<string, string>("chính sát", "chính xác"),
-            new KeyValuePair<string, string>("chính xát", "chính xác"),
-            new KeyValuePair<string, string>("tỗ chức", "tổ chức"),
-            new KeyValuePair<string, string>("tổ chứt", "tổ chức"),
-            new KeyValuePair<string, string>("bảo đản", "bảo đảm"),
-            new KeyValuePair<string, string>("đảm bão", "đảm bảo"),
-            new KeyValuePair<string, string>("đãm bảo", "đảm bảo"),
-            new KeyValuePair<string, string>("thông bão", "thông báo"),
-            new KeyValuePair<string, string>("báo cáu", "báo cáo"),
-            new KeyValuePair<string, string>("bão cáo", "báo cáo"),
-            new KeyValuePair<string, string>("kết quã", "kết quả"),
-            new KeyValuePair<string, string>("hiệu quã", "hiệu quả"),
-            new KeyValuePair<string, string>("cơ sỡ", "cơ sở"),
-            new KeyValuePair<string, string>("giãi pháp", "giải pháp"),
-            new KeyValuePair<string, string>("giãi quyết", "giải quyết"),
-            new KeyValuePair<string, string>("giải phát", "giải pháp"),
-            new KeyValuePair<string, string>("biện phát", "biện pháp"),
-            new KeyValuePair<string, string>("học xinh", "học sinh"),
-            new KeyValuePair<string, string>("học sin", "học sinh"),
-            new KeyValuePair<string, string>("giáo giục", "giáo dục"),
-            new KeyValuePair<string, string>("thời giang", "thời gian"),
-            new KeyValuePair<string, string>("tiếng việc", "tiếng Việt"),
-            new KeyValuePair<string, string>("văn bãn", "văn bản"),
-            new KeyValuePair<string, string>("biên bãn", "biên bản"),
-            new KeyValuePair<string, string>("quyết đinh", "quyết định"),
-            new KeyValuePair<string, string>("nghị đinh", "nghị định"),
-            new KeyValuePair<string, string>("nghị quyêt", "nghị quyết"),
-            new KeyValuePair<string, string>("kết luân", "kết luận"),
-            new KeyValuePair<string, string>("chỉ thi", "chỉ thị"),
-            new KeyValuePair<string, string>("tờ trinh", "tờ trình"),
-            new KeyValuePair<string, string>("kế hoặch", "kế hoạch"),
-            new KeyValuePair<string, string>("hoạt đọng", "hoạt động"),
-            new KeyValuePair<string, string>("công tát", "công tác"),
-            new KeyValuePair<string, string>("cán bô", "cán bộ"),
-            new KeyValuePair<string, string>("chi bô", "chi bộ"),
-            new KeyValuePair<string, string>("đảng bô", "đảng bộ"),
-            new KeyValuePair<string, string>("đảng uy", "đảng ủy"),
-            new KeyValuePair<string, string>("hội nghi", "hội nghị"),
-            new KeyValuePair<string, string>("xã hôi", "xã hội"),
-            new KeyValuePair<string, string>("chủ nghỉa", "chủ nghĩa"),
-            new KeyValuePair<string, string>("độc lâp", "độc lập"),
-            new KeyValuePair<string, string>("độc lặp", "độc lập"),
-            new KeyValuePair<string, string>("kế họach", "kế hoạch"),
-            new KeyValuePair<string, string>("hòan thành", "hoàn thành"),
-            new KeyValuePair<string, string>("hòan thiện", "hoàn thiện"),
-            new KeyValuePair<string, string>("tòan diện", "toàn diện"),
-            new KeyValuePair<string, string>("tòan bộ", "toàn bộ"),
-            new KeyValuePair<string, string>("tòan thể", "toàn thể"),
-            new KeyValuePair<string, string>("họat động", "hoạt động"),
-            new KeyValuePair<string, string>("ngòai ra", "ngoài ra"),
-            new KeyValuePair<string, string>("lọai hình", "loại hình"),
-            new KeyValuePair<string, string>("đòan thể", "đoàn thể"),
-            new KeyValuePair<string, string>("đòan kết", "đoàn kết"),
-            new KeyValuePair<string, string>("hiểu trưởng", "hiệu trưởng"),
-            new KeyValuePair<string, string>("hiệu trưỡng", "hiệu trưởng"),
-            new KeyValuePair<string, string>("phó hiểu trưởng", "phó hiệu trưởng"),
-            new KeyValuePair<string, string>("hoàn thạnh", "hoàn thành"),
-            new KeyValuePair<string, string>("chất lựong", "chất lượng"),
-            new KeyValuePair<string, string>("chất lương", "chất lượng"),
-            new KeyValuePair<string, string>("khen thưỡng", "khen thưởng"),
-            new KeyValuePair<string, string>("bảo dưởng", "bảo dưỡng"),
-            new KeyValuePair<string, string>("bồi dưởng", "bồi dưỡng"),
-            new KeyValuePair<string, string>("tu dưởng", "tu dưỡng"),
-            new KeyValuePair<string, string>("sắp sếp", "sắp xếp"),
-            new KeyValuePair<string, string>("nhận sét", "nhận xét"),
-            new KeyValuePair<string, string>("nghiêm tút", "nghiêm túc"),
-            new KeyValuePair<string, string>("nghiêm chĩnh", "nghiêm chỉnh"),
-            new KeyValuePair<string, string>("tính năn", "tính năng"),
-            new KeyValuePair<string, string>("tiếp tụt", "tiếp tục"),
-            new KeyValuePair<string, string>("trách nhiêm", "trách nhiệm"),
-            new KeyValuePair<string, string>("quan chọng", "quan trọng"),
-            new KeyValuePair<string, string>("quang trọng", "quan trọng"),
-            new KeyValuePair<string, string>("cần thiếc", "cần thiết"),
-            new KeyValuePair<string, string>("vắn đề", "vấn đề"),
-            new KeyValuePair<string, string>("phân tít", "phân tích"),
-            new KeyValuePair<string, string>("mụt đích", "mục đích"),
-            new KeyValuePair<string, string>("mục đít", "mục đích"),
-            new KeyValuePair<string, string>("đánh dá", "đánh giá"),
-            new KeyValuePair<string, string>("phê duyêt", "phê duyệt"),
-            new KeyValuePair<string, string>("tỗng kết", "tổng kết"),
-            new KeyValuePair<string, string>("tổng kêt", "tổng kết"),
-            new KeyValuePair<string, string>("nội rưng", "nội dung"),
-            new KeyValuePair<string, string>("nỗi dung", "nội dung"),
-            new KeyValuePair<string, string>("chương chình", "chương trình"),
-            new KeyValuePair<string, string>("trương trình", "chương trình"),
-            new KeyValuePair<string, string>("kính gữi", "kính gửi"),
-            new KeyValuePair<string, string>("kính gũi", "kính gửi"),
-            new KeyValuePair<string, string>("xử dụng", "sử dụng"),
-            new KeyValuePair<string, string>("phát biễu", "phát biểu"),
-            new KeyValuePair<string, string>("sai xót", "sai sót"),
-            new KeyValuePair<string, string>("xãy ra", "xảy ra"),
-            new KeyValuePair<string, string>("sãy ra", "xảy ra"),
-            new KeyValuePair<string, string>("dể dàng", "dễ dàng"),
-            new KeyValuePair<string, string>("cố gắn", "cố gắng"),
-            new KeyValuePair<string, string>("chắc chắng", "chắc chắn"),
-            new KeyValuePair<string, string>("chửa lỗi", "chữa lỗi"),
-            new KeyValuePair<string, string>("sửa chửa", "sửa chữa"),
-            new KeyValuePair<string, string>("chức vủ", "chức vụ"),
-            new KeyValuePair<string, string>("trức vụ", "chức vụ"),
-            new KeyValuePair<string, string>("thể thứt", "thể thức"),
-            new KeyValuePair<string, string>("thễ thức", "thể thức"),
-            new KeyValuePair<string, string>("phông chử", "phông chữ"),
-            new KeyValuePair<string, string>("cở chữ", "cỡ chữ"),
-            new KeyValuePair<string, string>("bảng mã củ", "bảng mã cũ"),
-            new KeyValuePair<string, string>("mẩu mã", "mẫu mã"),
-            new KeyValuePair<string, string>("hoàn hão", "hoàn hảo"),
-            new KeyValuePair<string, string>("ngừơi", "người"),
-            new KeyValuePair<string, string>("ngưòi", "người"),
-            new KeyValuePair<string, string>("đươc", "được"),
-            new KeyValuePair<string, string>("đượt", "được"),
-            new KeyValuePair<string, string>("khôg", "không"),
-            new KeyValuePair<string, string>("khônh", "không"),
-            new KeyValuePair<string, string>("trườg", "trường"),
-            new KeyValuePair<string, string>("phòg", "phòng"),
-            new KeyValuePair<string, string>("chính ta", "chính tả"),
-            new KeyValuePair<string, string>("văn ban", "văn bản"),
-            new KeyValuePair<string, string>("thuc hien", "thực hiện"),
-            new KeyValuePair<string, string>("kiem tra", "kiểm tra"),
-            new KeyValuePair<string, string>("chinh ta", "chính tả"),
-            new KeyValuePair<string, string>("van ban", "văn bản"),
-            new KeyValuePair<string, string>("bao cao", "báo cáo"),
-            new KeyValuePair<string, string>("ke hoach", "kế hoạch"),
-            new KeyValuePair<string, string>("quyet dinh", "quyết định"),
-            new KeyValuePair<string, string>("thong bao", "thông báo"),
-            new KeyValuePair<string, string>("huong dan", "hướng dẫn"),
-            new KeyValuePair<string, string>("nghi dinh", "nghị định"),
-            new KeyValuePair<string, string>("nghi quyet", "nghị quyết"),
-            new KeyValuePair<string, string>("giao vien", "giáo viên"),
-            new KeyValuePair<string, string>("hoc sinh", "học sinh"),
-            new KeyValuePair<string, string>("hieu truong", "hiệu trưởng"),
-            new KeyValuePair<string, string>("chuc vu", "chức vụ"),
-            new KeyValuePair<string, string>("phan mem", "phần mềm"),
-            new KeyValuePair<string, string>("chuc nang", "chức năng"),
-            new KeyValuePair<string, string>("tinh nang", "tính năng"),
-            new KeyValuePair<string, string>("sua loi", "sửa lỗi"),
-            new KeyValuePair<string, string>("phat hien", "phát hiện"),
-            new KeyValuePair<string, string>("nguoi dung", "người dùng"),
-            new KeyValuePair<string, string>("cong viec", "công việc"),
-            new KeyValuePair<string, string>("the thuc", "thể thức"),
-            new KeyValuePair<string, string>("quy dinh", "quy định"),
-            new KeyValuePair<string, string>("noi dung", "nội dung"),
-            new KeyValuePair<string, string>("chuong trinh", "chương trình"),
-            new KeyValuePair<string, string>("cau hinh", "cấu hình"),
-            new KeyValuePair<string, string>("tieng viet", "tiếng Việt"),
-            new KeyValuePair<string, string>("trinh bay", "trình bày"),
-            new KeyValuePair<string, string>("hoan thanh", "hoàn thành"),
-            new KeyValuePair<string, string>("trien khai", "triển khai"),
-            new KeyValuePair<string, string>("xu ly", "xử lý"),
-            new KeyValuePair<string, string>("ket qua", "kết quả"),
-            new KeyValuePair<string, string>("hieu qua", "hiệu quả"),
-            new KeyValuePair<string, string>("chat luong", "chất lượng"),
-            new KeyValuePair<string, string>("thoi gian", "thời gian"),
-            new KeyValuePair<string, string>("trach nhiem", "trách nhiệm"),
-            new KeyValuePair<string, string>("to chuc", "tổ chức"),
-            new KeyValuePair<string, string>("de nghi", "đề nghị"),
-            new KeyValuePair<string, string>("danh gia", "đánh giá"),
-            new KeyValuePair<string, string>("tat ca", "tất cả"),
-            new KeyValuePair<string, string>("quan trong", "quan trọng"),
-            new KeyValuePair<string, string>("chinh xac", "chính xác"),
-            new KeyValuePair<string, string>("khong the", "không thể"),
-            new KeyValuePair<string, string>("nhu vay", "như vậy"),
-            new KeyValuePair<string, string>("mặt định", "mặc định"),
-            new KeyValuePair<string, string>("giữ liệu", "dữ liệu"),
-            new KeyValuePair<string, string>("màng hình", "màn hình"),
-            new KeyValuePair<string, string>("cửa xổ", "cửa sổ"),
-            new KeyValuePair<string, string>("cửa sỗ", "cửa sổ"),
-            new KeyValuePair<string, string>("nhắn nút", "nhấn nút"),
-            new KeyValuePair<string, string>("công củ", "công cụ"),
-            new KeyValuePair<string, string>("đoạn văng", "đoạn văn"),
-            new KeyValuePair<string, string>("hộp thoai", "hộp thoại"),
-            new KeyValuePair<string, string>("tự đọng", "tự động"),
-            new KeyValuePair<string, string>("phát hiên", "phát hiện"),
-            new KeyValuePair<string, string>("phát hện", "phát hiện"),
-            new KeyValuePair<string, string>("chế đọ", "chế độ"),
-            new KeyValuePair<string, string>("chế đỗ", "chế độ"),
-            new KeyValuePair<string, string>("xố trang", "số trang"),
-            new KeyValuePair<string, string>("số chang", "số trang"),
-            new KeyValuePair<string, string>("phần mền", "phần mềm"),
-            new KeyValuePair<string, string>("thay đỗi", "thay đổi"),
-            new KeyValuePair<string, string>("lần lựơt", "lần lượt"),
-            new KeyValuePair<string, string>("lần lượp", "lần lượt"),
-            new KeyValuePair<string, string>("hiễu", "hiểu"),
-            new KeyValuePair<string, string>("bãn", "bản"),
-            new KeyValuePair<string, string>("quã", "quả"),
-            new KeyValuePair<string, string>("triễn", "triển"),
-            new KeyValuePair<string, string>("kiễm", "kiểm"),
-            new KeyValuePair<string, string>("nghiễm", "nghiệm"),
-            new KeyValuePair<string, string>("dẩn", "dẫn"),
-            new KeyValuePair<string, string>("nhửng", "những"),
-            new KeyValuePair<string, string>("chử", "chữ"),
-            new KeyValuePair<string, string>("mổi", "mỗi"),
-            new KeyValuePair<string, string>("rấc", "rất"),
-            new KeyValuePair<string, string>("phãi", "phải"),
-            new KeyValuePair<string, string>("trướt", "trước"),
-            new KeyValuePair<string, string>("bướt", "bước"),
-            new KeyValuePair<string, string>("nướt", "nước"),
-            new KeyValuePair<string, string>("đượp", "được"),
-            new KeyValuePair<string, string>("việp", "việc"),
-            new KeyValuePair<string, string>("cũa", "của"),
-            new KeyValuePair<string, string>("nhiểu", "nhiều"),
-            new KeyValuePair<string, string>("ngưỡi", "người"),
-            new KeyValuePair<string, string>("chường", "trường"),
-            new KeyValuePair<string, string>("dúp", "giúp"),
-            new KeyValuePair<string, string>("nhìu", "nhiều"),
-            new KeyValuePair<string, string>("hếc", "hết"),
-            new KeyValuePair<string, string>("nêng", "nên"),
-            new KeyValuePair<string, string>("chên", "trên"),
-            new KeyValuePair<string, string>("thựt", "thực"),
-            new KeyValuePair<string, string>("chứt", "chức"),
-            new KeyValuePair<string, string>("sịnh", "sinh"),
-            new KeyValuePair<string, string>("thưỡng", "thưởng"),
-            new KeyValuePair<string, string>("dưởng", "dưỡng"),
-            new KeyValuePair<string, string>("tưỡng", "tưởng"),
-            new KeyValuePair<string, string>("ngị", "nghị"),
-            new KeyValuePair<string, string>("nghỵ", "nghị"),
-            new KeyValuePair<string, string>("đãm", "đảm"),
-            new KeyValuePair<string, string>("chĩnh", "chỉnh"),
-            new KeyValuePair<string, string>("khẵng", "khẳng"),
-            new KeyValuePair<string, string>("phẫm", "phẩm"),
-            new KeyValuePair<string, string>("chuyễn", "chuyển"),
-            new KeyValuePair<string, string>("tỗng", "tổng"),
-            new KeyValuePair<string, string>("bỗ", "bổ"),
-            new KeyValuePair<string, string>("thữ", "thử"),
-            new KeyValuePair<string, string>("tãi", "tải"),
-            new KeyValuePair<string, string>("gữi", "gửi"),
-            new KeyValuePair<string, string>("xãy", "xảy"),
-            new KeyValuePair<string, string>("sãy", "xảy"),
-            new KeyValuePair<string, string>("cữa", "cửa"),
-            new KeyValuePair<string, string>("giửa", "giữa"),
-            new KeyValuePair<string, string>("đỗi", "đổi"),
-            new KeyValuePair<string, string>("biễu", "biểu"),
-            new KeyValuePair<string, string>("đúg", "đúng"),
-            new KeyValuePair<string, string>("côg", "công"),
-            new KeyValuePair<string, string>("gỳ", "gì"),
-            new KeyValuePair<string, string>("khy", "khi"),
-            new KeyValuePair<string, string>("thỳ", "thì"),
-            new KeyValuePair<string, string>("vỳ", "vì"),
-            new KeyValuePair<string, string>("chỷ", "chỉ"),
-            new KeyValuePair<string, string>("nghỷ", "nghỉ"),
-            new KeyValuePair<string, string>("nhỷ", "nhỉ")
-        };
+        private static readonly KeyValuePair<string, string>[] OrderedCommonTypos = BuildOrderedCommonTypos();
 
-        private static readonly KeyValuePair<string, string>[] GovCapitalizationFixes =
+        private static KeyValuePair<string, string>[] BuildOrderedCommonTypos()
         {
-            new KeyValuePair<string, string>("Ủy ban Nhân dân", "Ủy ban nhân dân"),
-            new KeyValuePair<string, string>("Uỷ ban Nhân dân", "Ủy ban nhân dân"),
-            new KeyValuePair<string, string>("ủy ban nhân dân", "Ủy ban nhân dân"),
-            new KeyValuePair<string, string>("Hội đồng Nhân dân", "Hội đồng nhân dân"),
-            new KeyValuePair<string, string>("hội đồng nhân dân", "Hội đồng nhân dân"),
-            new KeyValuePair<string, string>("Cộng hòa Xã hội Chủ nghĩa Việt Nam", "Cộng hòa xã hội chủ nghĩa Việt Nam"),
-            new KeyValuePair<string, string>("Cộng hoà Xã hội Chủ nghĩa Việt Nam", "Cộng hòa xã hội chủ nghĩa Việt Nam"),
-            new KeyValuePair<string, string>("Độc Lập - Tự Do - Hạnh Phúc", "Độc lập - Tự do - Hạnh phúc"),
-            new KeyValuePair<string, string>("Độc lập – Tự do – Hạnh phúc", "Độc lập - Tự do - Hạnh phúc"),
-            new KeyValuePair<string, string>("Sở Giáo Dục và Đào Tạo", "Sở Giáo dục và Đào tạo"),
-            new KeyValuePair<string, string>("Sở Giáo dục và Đào Tạo", "Sở Giáo dục và Đào tạo"),
-            new KeyValuePair<string, string>("Phòng Giáo Dục và Đào Tạo", "Phòng Giáo dục và Đào tạo"),
-            new KeyValuePair<string, string>("Phòng Giáo dục và Đào Tạo", "Phòng Giáo dục và Đào tạo"),
-            new KeyValuePair<string, string>("Bộ Giáo Dục và Đào Tạo", "Bộ Giáo dục và Đào tạo"),
-            new KeyValuePair<string, string>("Bộ Giáo dục và Đào Tạo", "Bộ Giáo dục và Đào tạo")
-        };
-
-        private static readonly KeyValuePair<string, string>[] PartyCapitalizationFixes =
-        {
-            new KeyValuePair<string, string>("Đảng Cộng Sản Việt Nam", "Đảng Cộng sản Việt Nam"),
-            new KeyValuePair<string, string>("Ban chấp hành Trung ương", "Ban Chấp hành Trung ương"),
-            new KeyValuePair<string, string>("Ban Chấp Hành Trung Ương", "Ban Chấp hành Trung ương"),
-            new KeyValuePair<string, string>("ban chấp hành trung ương", "Ban Chấp hành Trung ương"),
-            new KeyValuePair<string, string>("Ban thường vụ", "Ban Thường vụ"),
-            new KeyValuePair<string, string>("Ban Thường Vụ", "Ban Thường vụ"),
-            new KeyValuePair<string, string>("ban thường vụ", "Ban Thường vụ"),
-            new KeyValuePair<string, string>("Uỷ ban Kiểm tra", "Ủy ban Kiểm tra"),
-            new KeyValuePair<string, string>("Ủy ban kiểm tra", "Ủy ban Kiểm tra"),
-            new KeyValuePair<string, string>("Ủy Ban Kiểm Tra", "Ủy ban Kiểm tra"),
-            new KeyValuePair<string, string>("Văn phòng Trung Ương Đảng", "Văn phòng Trung ương Đảng"),
-            new KeyValuePair<string, string>("Đảng bộ Xã", "Đảng bộ xã"),
-            new KeyValuePair<string, string>("Đảng ủy Xã", "Đảng ủy xã"),
-            new KeyValuePair<string, string>("Đảng ủy Đặc khu", "Đảng ủy đặc khu"),
-            new KeyValuePair<string, string>("Đảng uỷ Đặc khu", "Đảng uỷ đặc khu"),
-            new KeyValuePair<string, string>("Ban tuyên giáo và dân vận", "Ban Tuyên giáo và Dân vận"),
-            new KeyValuePair<string, string>("Ban Tuyên Giáo và Dân Vận", "Ban Tuyên giáo và Dân vận"),
-            new KeyValuePair<string, string>("Ban xây dựng Đảng", "Ban Xây dựng Đảng"),
-            new KeyValuePair<string, string>("Ban tổ chức", "Ban Tổ chức"),
-            new KeyValuePair<string, string>("Ban nội chính", "Ban Nội chính"),
-            new KeyValuePair<string, string>("Chi Bộ", "Chi bộ")
-        };
+            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>(VietnameseDictionaryData.CommonTyposExtended);
+            list.Sort((a, b) =>
+            {
+                bool aMulti = a.Key.IndexOf(' ') >= 0;
+                bool bMulti = b.Key.IndexOf(' ') >= 0;
+                if (aMulti != bMulti) return aMulti ? -1 : 1;
+                return b.Key.Length.CompareTo(a.Key.Length);
+            });
+            return list.ToArray();
+        }
 
         private static readonly Regex RegexSpaceBeforePunct = new Regex(
             @"(?<=[A-Za-zÀ-ỹ0-9\)])\s+(?=[,\.;:\?\!\)])",
@@ -402,10 +54,7 @@ namespace ADD_in_TTVB
             @"^(?:[a-zA-Z]{2,}[jJ]|[a-zA-Z]*(?:uw|uow|ieen|ieet|ieem|ieep|ieec|ieeng|uyeen|uyeet|ooi|aai|aau|eeu|uooi|uoon|uoot|uooc|uoong|uoom)[a-zA-Z]*|[b-df-hj-np-tv-zB-DF-HJ-NP-TV-Z]+(?:ai|ao|au|ay|eo|ia|iu|oa|oe|oi|ua|ui|uy)[fjxFJX]|[b-df-hj-np-tv-zB-DF-HJ-NP-TV-Z]+(?:ua|au|ay|oi|ui)r|[a-zA-Z]*(?:nh|ng|ch|tr|th|ph|kh|gh)[fjwFJW]|[a-zA-Z]{2,}(?:aa|ii|uu|cc|hh|gg|mm|nn))$",
             RegexOptions.Compiled);
 
-        private static readonly HashSet<string> EnglishDoubleEndingExceptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "inn", "egg", "hmm", "mmm", "err"
-        };
+        private static readonly HashSet<string> EnglishDoubleEndingExceptions = VietnameseDictionaryData.KnownAcronymsAndEnglish;
 
         private static readonly Regex RegexDoublePunct = new Regex(
             @"(?<![\.])(?:,,|;;|::|,;|;,|,\.|\.,)(?!\.)",
@@ -478,14 +127,30 @@ namespace ADD_in_TTVB
             "b", "c", "d", "đ", "g", "h", "k", "l", "m", "n", "p", "r", "s", "t", "v", "x"
         };
 
-        internal static List<SpellingIssue> ScanDocument(Word.Document doc, AddInConfig config = null, DocumentStandardMode mode = DocumentStandardMode.NghiDinh30)
+        internal static List<SpellingIssue> ScanDocument(
+            Word.Document doc,
+            AddInConfig config = null,
+            DocumentStandardMode mode = DocumentStandardMode.NghiDinh30,
+            Word.Range selectionScope = null)
         {
             List<SpellingIssue> issues = new List<SpellingIssue>();
+            if (doc == null)
+            {
+                return issues;
+            }
+
+            int scopeStart = selectionScope != null ? selectionScope.Start : -1;
+            int scopeEnd = selectionScope != null ? selectionScope.End : -1;
             int count = doc.Paragraphs.Count;
 
             for (int i = 1; i <= count; i++)
             {
                 Word.Range rng = doc.Paragraphs[i].Range;
+                if (selectionScope != null && (rng.End <= scopeStart || rng.Start >= scopeEnd))
+                {
+                    continue;
+                }
+
                 string fontName = rng.Font.Name;
                 if (!string.IsNullOrEmpty(fontName) && LegacyNonUnicodeFonts.Contains(fontName))
                 {
@@ -497,7 +162,8 @@ namespace ADD_in_TTVB
                         $"Đoạn dùng phông bảng mã cũ ({fontName}), cần chuyển sang Unicode (Times New Roman).",
                         BuildExcerpt(CleanText(rng.Text), 0, 40),
                         canAutoFix: false,
-                        isUnicodeNormalize: false));
+                        isUnicodeNormalize: false,
+                        severity: SpellingSeverity.SuspectWarning));
                 }
 
                 string text = CleanText(rng.Text);
@@ -506,304 +172,8 @@ namespace ADD_in_TTVB
                     continue;
                 }
 
-                // 1. Kiểm tra chuẩn Unicode dựng sẵn NFC (TCVN 6909:2001)
-                if (!text.IsNormalized(NormalizationForm.FormC))
-                {
-                    issues.Add(new SpellingIssue(
-                        i,
-                        "Mã Unicode",
-                        "[Unicode tổ hợp NFD]",
-                        "[Unicode dựng sẵn NFC]",
-                        "Đoạn chứa ký tự Unicode tổ hợp (dễ lỗi dấu khi tìm kiếm/in ấn), nên chuẩn hóa về Unicode dựng sẵn NFC.",
-                        BuildExcerpt(text, 0, 50),
-                        canAutoFix: true,
-                        isUnicodeNormalize: true));
-                }
-
-                // Kiểm tra trên bản NFC để không làm nhiễu phân tích âm tiết khi chuỗi đang ở NFD.
-                string nfcText = text.Normalize(NormalizationForm.FormC);
-                HashSet<string> reportedInParagraph = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                List<KeyValuePair<int, int>> coveredSpans = new List<KeyValuePair<int, int>>();
-
-                // 2. Kiểm tra từ dính chữ thường + chữ hoa (ví dụ: "trườngNăm")
-                foreach (Match m in RegexStickyWord.Matches(nfcText))
-                {
-                    int splitPos = -1;
-                    for (int k = 1; k < m.Value.Length; k++)
-                    {
-                        if (char.IsLower(m.Value[k - 1]) && char.IsUpper(m.Value[k]))
-                        {
-                            splitPos = k;
-                            break;
-                        }
-                    }
-
-                    if (splitPos > 0)
-                    {
-                        string fixedSplit = m.Value.Substring(0, splitPos) + " " + m.Value.Substring(splitPos);
-                        reportedInParagraph.Add(m.Value);
-                        issues.Add(new SpellingIssue(
-                            i,
-                            "Dính chữ",
-                            m.Value,
-                            fixedSplit,
-                            $"Hai từ dính liền không có khoảng trắng: \"{m.Value}\" → \"{fixedSplit}\".",
-                            BuildExcerpt(nfcText, m.Index, m.Length),
-                            canAutoFix: true,
-                            isUnicodeNormalize: false));
-                    }
-                }
-
-                // 3. Kiểm tra lỗi từ vựng chính tả tiếng Việt thường gặp (ưu tiên cụm nhiều từ trước)
-                List<KeyValuePair<string, string>> orderedTypos = new List<KeyValuePair<string, string>>(CommonTypos);
-                orderedTypos.Sort((a, b) =>
-                {
-                    bool aMulti = a.Key.IndexOf(' ') >= 0;
-                    bool bMulti = b.Key.IndexOf(' ') >= 0;
-                    if (aMulti != bMulti) return aMulti ? -1 : 1;
-                    return b.Key.Length.CompareTo(a.Key.Length);
-                });
-
-                foreach (KeyValuePair<string, string> pair in orderedTypos)
-                {
-                    string escaped = Regex.Escape(pair.Key).Replace(@"\ ", @"\s+");
-                    string pattern = $@"(?<![\p{{L}}\p{{N}}_]){escaped}(?![\p{{L}}\p{{N}}_])";
-                    foreach (Match m in Regex.Matches(nfcText, pattern, RegexOptions.IgnoreCase))
-                    {
-                        if ((config != null && config.IsWordIgnored(m.Value)) ||
-                            OverlapsSpan(coveredSpans, m.Index, m.Length))
-                        {
-                            continue;
-                        }
-                        string fixedWord = MatchCase(m.Value, pair.Value);
-                        reportedInParagraph.Add(m.Value);
-                        coveredSpans.Add(new KeyValuePair<int, int>(m.Index, m.Index + m.Length));
-                        issues.Add(new SpellingIssue(
-                            i,
-                            "Chính tả",
-                            m.Value,
-                            fixedWord,
-                            $"Sai chính tả \"{m.Value}\" → nên sửa thành \"{fixedWord}\".",
-                            BuildExcerpt(nfcText, m.Index, m.Length),
-                            canAutoFix: true,
-                            isUnicodeNormalize: false));
-                    }
-                }
-
-                // 3b. Kiểm tra lặp từ liên tiếp (ví dụ: "và và", "của của")
-                foreach (Match m in RegexRepeatedWord.Matches(nfcText))
-                {
-                    string word = m.Groups["w"].Value;
-                    if (ValidReduplicatives.Contains(word) || OverlapsSpan(coveredSpans, m.Index, m.Length))
-                    {
-                        continue;
-                    }
-                    coveredSpans.Add(new KeyValuePair<int, int>(m.Index, m.Index + m.Length));
-                    issues.Add(new SpellingIssue(
-                        i,
-                        "Chính tả",
-                        m.Value,
-                        word,
-                        $"Lặp từ liên tiếp \"{m.Value}\" → nên rút gọn thành \"{word}\".",
-                        BuildExcerpt(nfcText, m.Index, m.Length),
-                        canAutoFix: true,
-                        isUnicodeNormalize: false));
-                }
-
-                // 4. Kiểm tra cấu trúc âm tiết tiếng Việt & lỗi gõ nhầm Telex/VNI
-                foreach (Match m in RegexWordToken.Matches(nfcText))
-                {
-                    string token = m.Value;
-                    if (reportedInParagraph.Contains(token) ||
-                        OverlapsSpan(coveredSpans, m.Index, m.Length) ||
-                        (config != null && config.IsWordIgnored(token)))
-                    {
-                        continue;
-                    }
-
-                    if (ContainsVietnameseSpecificChar(token))
-                    {
-                        if (!IsValidVietnameseSyllable(token, out string reason))
-                        {
-                            reportedInParagraph.Add(token);
-                            bool hasFix = TrySuggestVietnameseWordFix(token, out string suggestion);
-                            string msg = hasFix
-                                ? $"Từ \"{token}\" sai chính tả ({reason}) → nên sửa thành \"{suggestion}\"."
-                                : $"Từ \"{token}\" sai cấu trúc chính tả tiếng Việt ({reason}).";
-                            issues.Add(new SpellingIssue(
-                                i,
-                                "Sai âm tiết TV",
-                                token,
-                                suggestion,
-                                msg,
-                                BuildExcerpt(nfcText, m.Index, m.Length),
-                                canAutoFix: hasFix,
-                                isUnicodeNormalize: false));
-                        }
-                    }
-                    else if (token.Length >= 3 && !IsAllUpperCase(token) && !EnglishDoubleEndingExceptions.Contains(token) && RegexAsciiTelexTypo.IsMatch(token))
-                    {
-                        reportedInParagraph.Add(token);
-                        bool hasFix = TryDecodeAsciiTelex(token, out string decoded);
-                        string msg = hasFix
-                            ? $"Từ \"{token}\" lỗi gõ phím Telex → nên sửa thành \"{decoded}\"."
-                            : $"Từ \"{token}\" có dấu hiệu gõ nhầm phím Telex/VNI hoặc thừa ký tự.";
-                        issues.Add(new SpellingIssue(
-                            i,
-                            "Sai âm tiết TV",
-                            token,
-                            decoded,
-                            msg,
-                            BuildExcerpt(nfcText, m.Index, m.Length),
-                            canAutoFix: hasFix,
-                            isUnicodeNormalize: false));
-                    }
-                }
-
-                // 5. Kiểm tra viết hoa sai theo quy định riêng từng chuẩn (NĐ 30 hoặc Đảng 36-HD)
-                KeyValuePair<string, string>[] capList = mode == DocumentStandardMode.Dang36HD
-                    ? PartyCapitalizationFixes
-                    : GovCapitalizationFixes;
-                string capCategory = mode == DocumentStandardMode.Dang36HD ? "Viết hoa Đảng" : "Viết hoa NĐ 30";
-                string capStdDesc = mode == DocumentStandardMode.Dang36HD ? "quy định văn bản Đảng" : "Phụ lục II NĐ 30";
-
-                foreach (KeyValuePair<string, string> capPair in capList)
-                {
-                    string pattern = $@"(?<![\p{{L}}\p{{N}}_]){Regex.Escape(capPair.Key)}(?![\p{{L}}\p{{N}}_])";
-                    foreach (Match m in Regex.Matches(nfcText, pattern, RegexOptions.None))
-                    {
-                        issues.Add(new SpellingIssue(
-                            i,
-                            capCategory,
-                            m.Value,
-                            capPair.Value,
-                            $"Viết hoa chưa đúng {capStdDesc}: \"{m.Value}\" → \"{capPair.Value}\".",
-                            BuildExcerpt(nfcText, m.Index, m.Length),
-                            canAutoFix: true,
-                            isUnicodeNormalize: false));
-                    }
-                }
-
-                // 6. Kiểm tra viết hoa sau dấu kết thúc câu (. ? !)
-                foreach (Match m in RegexMissingCapAfterSentence.Matches(nfcText))
-                {
-                    if (IsPrecededByAbbreviation(nfcText, m.Index))
-                    {
-                        continue;
-                    }
-
-                    int wordEnd = m.Index;
-                    while (wordEnd < nfcText.Length && char.IsLetter(nfcText[wordEnd]))
-                    {
-                        wordEnd++;
-                    }
-                    string wrongWord = nfcText.Substring(m.Index, wordEnd - m.Index);
-                    string fixedWord = char.ToUpper(wrongWord[0]) + wrongWord.Substring(1);
-                    int ctxStart = Math.Max(0, m.Index - 2);
-                    string origCtx = nfcText.Substring(ctxStart, (m.Index - ctxStart) + wrongWord.Length);
-                    string fixedCtx = nfcText.Substring(ctxStart, m.Index - ctxStart) + fixedWord;
-                    issues.Add(new SpellingIssue(
-                        i,
-                        "Viết hoa đầu câu",
-                        origCtx,
-                        fixedCtx,
-                        $"Sau dấu kết thúc câu cần viết hoa chữ cái đầu: \"{wrongWord}\" → \"{fixedWord}\".",
-                        BuildExcerpt(nfcText, m.Index, wrongWord.Length),
-                        canAutoFix: true,
-                        isUnicodeNormalize: false));
-                }
-
-                // 7. Khoảng trắng thừa trước dấu câu
-                foreach (Match m in RegexSpaceBeforePunct.Matches(nfcText))
-                {
-                    int start = Math.Max(0, m.Index - 1);
-                    int len = Math.Min(nfcText.Length - start, m.Length + 2);
-                    string snippet = nfcText.Substring(start, len);
-                    string cleaned = nfcText[start] + nfcText[m.Index + m.Length].ToString();
-
-                    issues.Add(new SpellingIssue(
-                        i,
-                        "Dấu câu",
-                        snippet,
-                        cleaned,
-                        "Dư khoảng trắng trước dấu câu.",
-                        BuildExcerpt(nfcText, m.Index, m.Length + 1),
-                        canAutoFix: true,
-                        isUnicodeNormalize: false));
-                }
-
-                // 8. Hai khoảng trắng liên tiếp (bỏ qua dòng Số:     /... và dòng điền trống)
-                if (!nfcText.StartsWith("Số:", StringComparison.OrdinalIgnoreCase) && !nfcText.Contains("..."))
-                {
-                    foreach (Match m in RegexDoubleSpaces.Matches(nfcText))
-                    {
-                        int start = Math.Max(0, m.Index - 1);
-                        int len = Math.Min(nfcText.Length - start, m.Length + 2);
-                        string snippet = nfcText.Substring(start, len);
-                        string cleaned = nfcText[start] + " " + nfcText[m.Index + m.Length];
-
-                        issues.Add(new SpellingIssue(
-                            i,
-                            "Khoảng trắng",
-                            snippet,
-                            cleaned,
-                            "Có nhiều khoảng trắng liên tiếp.",
-                            BuildExcerpt(nfcText, m.Index, m.Length),
-                            canAutoFix: true,
-                            isUnicodeNormalize: false));
-                    }
-                }
-
-                // 9. Thiếu khoảng trắng sau dấu phẩy/chấm phẩy/hai chấm
-                foreach (Match m in RegexMissingSpaceAfterPunct.Matches(nfcText))
-                {
-                    int start = Math.Max(0, m.Index - 1);
-                    int len = Math.Min(nfcText.Length - start, 2);
-                    string snippet = nfcText.Substring(start, len);
-                    string cleaned = nfcText[start] + " " + nfcText[m.Index];
-
-                    issues.Add(new SpellingIssue(
-                        i,
-                        "Dấu câu",
-                        snippet,
-                        cleaned,
-                        "Thiếu khoảng trắng sau dấu câu.",
-                        BuildExcerpt(nfcText, start, len),
-                        canAutoFix: true,
-                        isUnicodeNormalize: false));
-                }
-
-                // 9b. Thiếu khoảng trắng sau số thứ tự đầu dòng (ví dụ: 1.Chuyển -> 1. Chuyển)
-                Match listDotMatch = RegexMissingSpaceAfterListNumber.Match(nfcText);
-                if (listDotMatch.Success)
-                {
-                    string orig = listDotMatch.Value.TrimStart();
-                    string fixedNum = orig + " ";
-                    issues.Add(new SpellingIssue(
-                        i,
-                        "Dấu câu",
-                        orig,
-                        fixedNum,
-                        $"Thiếu khoảng trắng sau dấu chấm đánh số thứ tự: \"{orig}\" → \"{fixedNum}\".",
-                        BuildExcerpt(nfcText, listDotMatch.Index, listDotMatch.Length + 10),
-                        canAutoFix: true,
-                        isUnicodeNormalize: false));
-                }
-
-                // 9c. Dấu câu liền nhau sai (ví dụ: ,, ;; ,; ., ,.)
-                foreach (Match m in RegexDoublePunct.Matches(nfcText))
-                {
-                    string fixedPunct = m.Value[m.Value.Length - 1].ToString();
-                    issues.Add(new SpellingIssue(
-                        i,
-                        "Dấu câu",
-                        m.Value,
-                        fixedPunct,
-                        $"Dư dấu câu liền nhau \"{m.Value}\" → \"{fixedPunct}\".",
-                        BuildExcerpt(nfcText, m.Index, m.Length),
-                        canAutoFix: true,
-                        isUnicodeNormalize: false));
-                }
+                List<SpellingIssue> paraIssues = ScanTextForIssues(text, config, mode, i, out HashSet<string> reportedInParagraph, out string nfcText);
+                issues.AddRange(paraIssues);
 
                 // 10. Bổ sung lỗi từ bộ kiểm tra gốc của Word nếu đoạn đang đặt ngôn ngữ Tiếng Việt
                 if (rng.LanguageID == Word.WdLanguageID.wdVietnamese)
@@ -811,7 +181,10 @@ namespace ADD_in_TTVB
                     foreach (Word.Range err in rng.SpellingErrors)
                     {
                         string errWord = CleanText(err.Text);
-                        if (string.IsNullOrWhiteSpace(errWord) || reportedInParagraph.Contains(errWord))
+                        if (string.IsNullOrWhiteSpace(errWord) ||
+                            reportedInParagraph.Contains(errWord) ||
+                            (config != null && config.IsWordIgnored(errWord)) ||
+                            VietnameseDictionaryData.KnownAcronymsAndEnglish.Contains(errWord))
                         {
                             continue;
                         }
@@ -821,15 +194,437 @@ namespace ADD_in_TTVB
                             "Word Proofing",
                             errWord,
                             string.Empty,
-                            $"Word đánh dấu lỗi chính tả: \"{errWord}\".",
+                            $"Word nghi ngờ lỗi chính tả: \"{errWord}\".",
                             BuildExcerpt(nfcText, Math.Max(0, nfcText.IndexOf(errWord, StringComparison.Ordinal)), errWord.Length),
                             canAutoFix: false,
-                            isUnicodeNormalize: false));
+                            isUnicodeNormalize: false,
+                            severity: SpellingSeverity.SuspectWarning));
                     }
                 }
             }
 
             return issues;
+        }
+
+        internal static List<SpellingIssue> ScanTextForIssues(
+            string rawText,
+            AddInConfig config = null,
+            DocumentStandardMode mode = DocumentStandardMode.NghiDinh30,
+            int paragraphIndex = 1)
+        {
+            return ScanTextForIssues(rawText, config, mode, paragraphIndex, out _, out _);
+        }
+
+        private static List<SpellingIssue> ScanTextForIssues(
+            string rawText,
+            AddInConfig config,
+            DocumentStandardMode mode,
+            int paragraphIndex,
+            out HashSet<string> reportedInParagraph,
+            out string nfcText)
+        {
+            List<SpellingIssue> issues = new List<SpellingIssue>();
+            reportedInParagraph = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            nfcText = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(rawText))
+            {
+                return issues;
+            }
+
+            // 1. Kiểm tra chuẩn Unicode dựng sẵn NFC (TCVN 6909:2001)
+            if (!rawText.IsNormalized(NormalizationForm.FormC))
+            {
+                issues.Add(new SpellingIssue(
+                    paragraphIndex,
+                    "Mã Unicode",
+                    "[Unicode tổ hợp NFD]",
+                    "[Unicode dựng sẵn NFC]",
+                    "Đoạn chứa ký tự Unicode tổ hợp (dễ lỗi dấu khi tìm kiếm/in ấn), nên chuẩn hóa về Unicode dựng sẵn NFC.",
+                    BuildExcerpt(rawText, 0, 50),
+                    canAutoFix: true,
+                    isUnicodeNormalize: true,
+                    severity: SpellingSeverity.CertainError));
+            }
+
+            nfcText = rawText.Normalize(NormalizationForm.FormC);
+            List<KeyValuePair<int, int>> coveredSpans = new List<KeyValuePair<int, int>>();
+
+            // 2. Kiểm tra từ dính chữ thường + chữ hoa (ví dụ: "trườngNăm")
+            foreach (Match m in RegexStickyWord.Matches(nfcText))
+            {
+                if (VietnameseDictionaryData.IsLikelyProperNameOrReferenceCode(nfcText, m.Index, m.Length))
+                {
+                    continue;
+                }
+
+                int splitPos = -1;
+                for (int k = 1; k < m.Value.Length; k++)
+                {
+                    if (char.IsLower(m.Value[k - 1]) && char.IsUpper(m.Value[k]))
+                    {
+                        splitPos = k;
+                        break;
+                    }
+                }
+
+                if (splitPos > 0)
+                {
+                    string fixedSplit = m.Value.Substring(0, splitPos) + " " + m.Value.Substring(splitPos);
+                    reportedInParagraph.Add(m.Value);
+                    coveredSpans.Add(new KeyValuePair<int, int>(m.Index, m.Index + m.Length));
+                    issues.Add(new SpellingIssue(
+                        paragraphIndex,
+                        "Dính chữ",
+                        m.Value,
+                        fixedSplit,
+                        $"Hai từ dính liền không có khoảng trắng: \"{m.Value}\" → \"{fixedSplit}\".",
+                        BuildExcerpt(nfcText, m.Index, m.Length),
+                        canAutoFix: true,
+                        isUnicodeNormalize: false,
+                        severity: SpellingSeverity.CertainError));
+                }
+            }
+
+            // 3. Kiểm tra lỗi từ vựng chính tả tiếng Việt mở rộng (ưu tiên cụm nhiều từ trước)
+            foreach (KeyValuePair<string, string> pair in OrderedCommonTypos)
+            {
+                string escaped = Regex.Escape(pair.Key).Replace(@"\ ", @"\s+");
+                string pattern = $@"(?<![\p{{L}}\p{{N}}_]){escaped}(?![\p{{L}}\p{{N}}_])";
+                foreach (Match m in Regex.Matches(nfcText, pattern, RegexOptions.IgnoreCase))
+                {
+                    if ((config != null && config.IsWordIgnored(m.Value)) ||
+                        OverlapsSpan(coveredSpans, m.Index, m.Length))
+                    {
+                        continue;
+                    }
+                    string fixedWord = MatchCase(m.Value, pair.Value);
+                    reportedInParagraph.Add(m.Value);
+                    coveredSpans.Add(new KeyValuePair<int, int>(m.Index, m.Index + m.Length));
+                    issues.Add(new SpellingIssue(
+                        paragraphIndex,
+                        "Chính tả",
+                        m.Value,
+                        fixedWord,
+                        $"Sai chính tả \"{m.Value}\" → nên sửa thành \"{fixedWord}\".",
+                        BuildExcerpt(nfcText, m.Index, m.Length),
+                        canAutoFix: true,
+                        isUnicodeNormalize: false,
+                        severity: SpellingSeverity.CertainError));
+                }
+            }
+
+            // 3b. Kiểm tra lặp từ liên tiếp (ví dụ: "và và", "của của")
+            foreach (Match m in RegexRepeatedWord.Matches(nfcText))
+            {
+                string word = m.Groups["w"].Value;
+                if (ValidReduplicatives.Contains(word) || OverlapsSpan(coveredSpans, m.Index, m.Length))
+                {
+                    continue;
+                }
+                coveredSpans.Add(new KeyValuePair<int, int>(m.Index, m.Index + m.Length));
+                issues.Add(new SpellingIssue(
+                    paragraphIndex,
+                    "Chính tả",
+                    m.Value,
+                    word,
+                    $"Lặp từ liên tiếp \"{m.Value}\" → nên rút gọn thành \"{word}\".",
+                    BuildExcerpt(nfcText, m.Index, m.Length),
+                    canAutoFix: true,
+                    isUnicodeNormalize: false,
+                    severity: SpellingSeverity.CertainError));
+            }
+
+            // 4. Kiểm tra chuẩn dấu thanh kiểu mới (hòa, tòa, thủy, ủy, i/y), cấu trúc âm tiết tiếng Việt & lỗi Telex
+            foreach (Match m in RegexWordToken.Matches(nfcText))
+            {
+                string token = m.Value;
+                if (reportedInParagraph.Contains(token) ||
+                    OverlapsSpan(coveredSpans, m.Index, m.Length) ||
+                    (config != null && config.IsWordIgnored(token)) ||
+                    VietnameseDictionaryData.IsLikelyProperNameOrReferenceCode(nfcText, m.Index, m.Length))
+                {
+                    continue;
+                }
+
+                if (VietnameseDictionaryData.TryFixModernToneOrIY(token, out string toneFixed, out string toneReason))
+                {
+                    reportedInParagraph.Add(token);
+                    coveredSpans.Add(new KeyValuePair<int, int>(m.Index, m.Index + m.Length));
+                    issues.Add(new SpellingIssue(
+                        paragraphIndex,
+                        "Chuẩn dấu / i-y",
+                        token,
+                        toneFixed,
+                        toneReason,
+                        BuildExcerpt(nfcText, m.Index, m.Length),
+                        canAutoFix: true,
+                        isUnicodeNormalize: false,
+                        severity: SpellingSeverity.CertainError));
+                    continue;
+                }
+
+                if (ContainsVietnameseSpecificChar(token))
+                {
+                    if (!IsValidVietnameseSyllable(token, out string reason))
+                    {
+                        reportedInParagraph.Add(token);
+                        bool hasFix = TrySuggestVietnameseWordFix(token, out string suggestion);
+                        string msg = hasFix
+                            ? $"Từ \"{token}\" sai chính tả ({reason}) → nên sửa thành \"{suggestion}\"."
+                            : $"Từ \"{token}\" sai cấu trúc chính tả tiếng Việt ({reason}).";
+                        issues.Add(new SpellingIssue(
+                            paragraphIndex,
+                            "Sai âm tiết TV",
+                            token,
+                            suggestion,
+                            msg,
+                            BuildExcerpt(nfcText, m.Index, m.Length),
+                            canAutoFix: hasFix,
+                            isUnicodeNormalize: false,
+                            severity: hasFix ? SpellingSeverity.CertainError : SpellingSeverity.SuspectWarning));
+                    }
+                }
+                else if (token.Length >= 3 && !IsAllUpperCase(token) &&
+                         !VietnameseDictionaryData.KnownAcronymsAndEnglish.Contains(token) &&
+                         RegexAsciiTelexTypo.IsMatch(token))
+                {
+                    reportedInParagraph.Add(token);
+                    bool hasFix = TryDecodeAsciiTelex(token, out string decoded);
+                    string msg = hasFix
+                        ? $"Từ \"{token}\" lỗi gõ phím Telex → nên sửa thành \"{decoded}\"."
+                        : $"Từ \"{token}\" có dấu hiệu gõ nhầm phím Telex/VNI hoặc thừa ký tự.";
+                    issues.Add(new SpellingIssue(
+                        paragraphIndex,
+                        "Sai âm tiết TV",
+                        token,
+                        decoded,
+                        msg,
+                        BuildExcerpt(nfcText, m.Index, m.Length),
+                        canAutoFix: hasFix,
+                        isUnicodeNormalize: false,
+                        severity: hasFix ? SpellingSeverity.CertainError : SpellingSeverity.SuspectWarning));
+                }
+            }
+
+            // 5. Kiểm tra viết hoa sai theo quy định riêng từng chuẩn (NĐ 30 hoặc Đảng 05-HD)
+            KeyValuePair<string, string>[] capList = mode == DocumentStandardMode.Dang36HD
+                ? VietnameseDictionaryData.PartyCapitalizationFixes
+                : VietnameseDictionaryData.GovCapitalizationFixes;
+            string capCategory = mode == DocumentStandardMode.Dang36HD ? "Viết hoa Đảng" : "Viết hoa NĐ 30";
+            string capStdDesc = mode == DocumentStandardMode.Dang36HD ? "quy định văn bản Đảng 05-HD" : "Phụ lục II NĐ 30";
+
+            foreach (KeyValuePair<string, string> capPair in capList)
+            {
+                string pattern = $@"(?<![\p{{L}}\p{{N}}_]){Regex.Escape(capPair.Key)}(?![\p{{L}}\p{{N}}_])";
+                foreach (Match m in Regex.Matches(nfcText, pattern, RegexOptions.None))
+                {
+                    issues.Add(new SpellingIssue(
+                        paragraphIndex,
+                        capCategory,
+                        m.Value,
+                        capPair.Value,
+                        $"Viết hoa chưa đúng {capStdDesc}: \"{m.Value}\" → \"{capPair.Value}\".",
+                        BuildExcerpt(nfcText, m.Index, m.Length),
+                        canAutoFix: true,
+                        isUnicodeNormalize: false,
+                        severity: SpellingSeverity.CertainError));
+                }
+            }
+
+            // 6. Kiểm tra viết hoa sau dấu kết thúc câu (. ? !)
+            foreach (Match m in RegexMissingCapAfterSentence.Matches(nfcText))
+            {
+                if (IsPrecededByAbbreviation(nfcText, m.Index))
+                {
+                    continue;
+                }
+
+                int wordEnd = m.Index;
+                while (wordEnd < nfcText.Length && char.IsLetter(nfcText[wordEnd]))
+                {
+                    wordEnd++;
+                }
+                string wrongWord = nfcText.Substring(m.Index, wordEnd - m.Index);
+                string fixedWord = char.ToUpper(wrongWord[0]) + wrongWord.Substring(1);
+                int ctxStart = Math.Max(0, m.Index - 2);
+                string origCtx = nfcText.Substring(ctxStart, (m.Index - ctxStart) + wrongWord.Length);
+                string fixedCtx = nfcText.Substring(ctxStart, m.Index - ctxStart) + fixedWord;
+                issues.Add(new SpellingIssue(
+                    paragraphIndex,
+                    "Viết hoa đầu câu",
+                    origCtx,
+                    fixedCtx,
+                    $"Sau dấu kết thúc câu cần viết hoa chữ cái đầu: \"{wrongWord}\" → \"{fixedWord}\".",
+                    BuildExcerpt(nfcText, m.Index, wrongWord.Length),
+                    canAutoFix: true,
+                    isUnicodeNormalize: false,
+                    severity: SpellingSeverity.CertainError));
+            }
+
+            // 7. Khoảng trắng thừa trước dấu câu
+            foreach (Match m in RegexSpaceBeforePunct.Matches(nfcText))
+            {
+                int start = Math.Max(0, m.Index - 1);
+                int len = Math.Min(nfcText.Length - start, m.Length + 2);
+                string snippet = nfcText.Substring(start, len);
+                string cleaned = nfcText[start] + nfcText[m.Index + m.Length].ToString();
+
+                issues.Add(new SpellingIssue(
+                    paragraphIndex,
+                    "Dấu câu",
+                    snippet,
+                    cleaned,
+                    "Dư khoảng trắng trước dấu câu.",
+                    BuildExcerpt(nfcText, m.Index, m.Length + 1),
+                    canAutoFix: true,
+                    isUnicodeNormalize: false,
+                    severity: SpellingSeverity.CertainError));
+            }
+
+            // 8. Hai khoảng trắng liên tiếp (bỏ qua dòng Số:     /... và dòng điền trống)
+            if (!nfcText.StartsWith("Số:", StringComparison.OrdinalIgnoreCase) &&
+                !Regex.IsMatch(nfcText, @"^Số\s{2,}-", RegexOptions.IgnoreCase) &&
+                !nfcText.Contains("..."))
+            {
+                foreach (Match m in RegexDoubleSpaces.Matches(nfcText))
+                {
+                    int start = Math.Max(0, m.Index - 1);
+                    int len = Math.Min(nfcText.Length - start, m.Length + 2);
+                    string snippet = nfcText.Substring(start, len);
+                    string cleaned = nfcText[start] + " " + nfcText[m.Index + m.Length];
+
+                    issues.Add(new SpellingIssue(
+                        paragraphIndex,
+                        "Khoảng trắng",
+                        snippet,
+                        cleaned,
+                        "Có nhiều khoảng trắng liên tiếp.",
+                        BuildExcerpt(nfcText, m.Index, m.Length),
+                        canAutoFix: true,
+                        isUnicodeNormalize: false,
+                        severity: SpellingSeverity.CertainError));
+                }
+            }
+
+            // 9. Thiếu khoảng trắng sau dấu phẩy/chấm phẩy/hai chấm
+            foreach (Match m in RegexMissingSpaceAfterPunct.Matches(nfcText))
+            {
+                int start = Math.Max(0, m.Index - 1);
+                int len = Math.Min(nfcText.Length - start, 2);
+                string snippet = nfcText.Substring(start, len);
+                string cleaned = nfcText[start] + " " + nfcText[m.Index];
+
+                issues.Add(new SpellingIssue(
+                    paragraphIndex,
+                    "Dấu câu",
+                    snippet,
+                    cleaned,
+                    "Thiếu khoảng trắng sau dấu câu.",
+                    BuildExcerpt(nfcText, start, len),
+                    canAutoFix: true,
+                    isUnicodeNormalize: false,
+                    severity: SpellingSeverity.CertainError));
+            }
+
+            // 9b. Thiếu khoảng trắng sau số thứ tự đầu dòng (ví dụ: 1.Chuyển -> 1. Chuyển)
+            Match listDotMatch = RegexMissingSpaceAfterListNumber.Match(nfcText);
+            if (listDotMatch.Success)
+            {
+                string orig = listDotMatch.Value.TrimStart();
+                string fixedNum = orig + " ";
+                issues.Add(new SpellingIssue(
+                    paragraphIndex,
+                    "Dấu câu",
+                    orig,
+                    fixedNum,
+                    $"Thiếu khoảng trắng sau dấu chấm đánh số thứ tự: \"{orig}\" → \"{fixedNum}\".",
+                    BuildExcerpt(nfcText, listDotMatch.Index, listDotMatch.Length + 10),
+                    canAutoFix: true,
+                    isUnicodeNormalize: false,
+                    severity: SpellingSeverity.CertainError));
+            }
+
+            // 9c. Dấu câu liền nhau sai (ví dụ: ,, ;; ,; ., ,.)
+            foreach (Match m in RegexDoublePunct.Matches(nfcText))
+            {
+                string fixedPunct = m.Value[m.Value.Length - 1].ToString();
+                issues.Add(new SpellingIssue(
+                    paragraphIndex,
+                    "Dấu câu",
+                    m.Value,
+                    fixedPunct,
+                    $"Dư dấu câu liền nhau \"{m.Value}\" → \"{fixedPunct}\".",
+                    BuildExcerpt(nfcText, m.Index, m.Length),
+                    canAutoFix: true,
+                    isUnicodeNormalize: false,
+                    severity: SpellingSeverity.CertainError));
+            }
+
+            return issues;
+        }
+
+        internal static int HighlightIssuesInDocument(
+            Word.Document doc,
+            IReadOnlyList<SpellingIssue> issues,
+            out List<Word.Range> highlightedRanges)
+        {
+            highlightedRanges = new List<Word.Range>();
+            if (doc == null || issues == null)
+            {
+                return 0;
+            }
+
+            int pCount = doc.Paragraphs.Count;
+            foreach (SpellingIssue issue in issues)
+            {
+                if (issue == null || issue.IsUnicodeNormalize || string.IsNullOrEmpty(issue.OriginalText) ||
+                    issue.ParagraphIndex < 1 || issue.ParagraphIndex > pCount)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Word.Range paraRange = doc.Paragraphs[issue.ParagraphIndex].Range;
+                    Word.Range found = FindInParagraph(paraRange, issue.OriginalText);
+                    if (found != null && found.HighlightColorIndex == Word.WdColorIndex.wdNoHighlight)
+                    {
+                        found.HighlightColorIndex = issue.Severity == SpellingSeverity.CertainError
+                            ? Word.WdColorIndex.wdYellow
+                            : Word.WdColorIndex.wdTurquoise;
+                        highlightedRanges.Add(found);
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            return highlightedRanges.Count;
+        }
+
+        internal static void ClearTrackedHighlights(List<Word.Range> highlightedRanges)
+        {
+            if (highlightedRanges == null || highlightedRanges.Count == 0)
+            {
+                return;
+            }
+
+            foreach (Word.Range rng in highlightedRanges)
+            {
+                try
+                {
+                    if (rng != null)
+                    {
+                        rng.HighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
+                    }
+                }
+                catch
+                {
+                }
+            }
+            highlightedRanges.Clear();
         }
 
         internal static bool NavigateToIssue(Word.Application app, Word.Document doc, SpellingIssue issue)
@@ -1505,6 +1300,12 @@ namespace ADD_in_TTVB
         }
     }
 
+    internal enum SpellingSeverity
+    {
+        CertainError = 0,
+        SuspectWarning = 1
+    }
+
     internal sealed class SpellingIssue
     {
         internal int ParagraphIndex { get; }
@@ -1515,6 +1316,7 @@ namespace ADD_in_TTVB
         internal string Excerpt { get; }
         internal bool CanAutoFix { get; }
         internal bool IsUnicodeNormalize { get; }
+        internal SpellingSeverity Severity { get; }
 
         internal SpellingIssue(
             int paragraphIndex,
@@ -1524,7 +1326,8 @@ namespace ADD_in_TTVB
             string message,
             string excerpt,
             bool canAutoFix,
-            bool isUnicodeNormalize)
+            bool isUnicodeNormalize,
+            SpellingSeverity severity = SpellingSeverity.CertainError)
         {
             ParagraphIndex = paragraphIndex;
             Category = category;
@@ -1534,6 +1337,7 @@ namespace ADD_in_TTVB
             Excerpt = excerpt;
             CanAutoFix = canAutoFix;
             IsUnicodeNormalize = isUnicodeNormalize;
+            Severity = severity;
         }
     }
 }

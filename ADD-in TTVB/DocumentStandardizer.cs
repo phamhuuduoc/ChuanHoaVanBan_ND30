@@ -38,6 +38,149 @@ namespace ADD_in_TTVB
         };
 
         /// <summary>
+        /// Tự nhận diện văn bản đang mở thuộc chuẩn Đảng (05-HD/VPTW) hay Chính quyền (NĐ 30/2020/NĐ-CP).
+        /// </summary>
+        internal static DocumentStandardMode DetectDocumentStandardMode(Word.Document doc)
+        {
+            if (doc == null)
+            {
+                return DocumentStandardMode.NghiDinh30;
+            }
+
+            try
+            {
+                int tblLimit = Math.Min(3, doc.Tables.Count);
+                for (int t = 1; t <= tblLimit; t++)
+                {
+                    string allText = doc.Tables[t].Range.Text ?? string.Empty;
+                    if (allText.IndexOf("ĐẢNG CỘNG SẢN", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        allText.IndexOf("T/M CHI BỘ", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        allText.IndexOf("T/M ĐẢNG ỦY", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        allText.IndexOf("T/M BAN THƯỜNG VỤ", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return DocumentStandardMode.Dang36HD;
+                    }
+                    if (allText.IndexOf("CỘNG HÒA XÃ HỘI", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        allText.IndexOf("CỘNG HOÀ XÃ HỘI", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return DocumentStandardMode.NghiDinh30;
+                    }
+                }
+
+                int paraLimit = Math.Min(30, doc.Paragraphs.Count);
+                for (int i = 1; i <= paraLimit; i++)
+                {
+                    string text = CleanParagraphText(doc.Paragraphs[i].Range.Text);
+                    if (string.IsNullOrEmpty(text))
+                    {
+                        continue;
+                    }
+                    if (text.IndexOf("ĐẢNG CỘNG SẢN VIỆT NAM", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        Regex.IsMatch(text, @"^Số\s+\d{1,4}-[A-Za-zĐđ]+/", RegexOptions.IgnoreCase))
+                    {
+                        return DocumentStandardMode.Dang36HD;
+                    }
+                    if (text.IndexOf("CỘNG HÒA XÃ HỘI", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        text.IndexOf("CỘNG HOÀ XÃ HỘI", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        text.IndexOf("Độc lập - Tự do - Hạnh phúc", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return DocumentStandardMode.NghiDinh30;
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return DocumentStandardMode.NghiDinh30;
+        }
+
+        /// <summary>
+        /// Dọn đoạn trống lặp liên tiếp (>= 2 dòng trống) và ngắt dòng mềm Shift+Enter dư thừa ngoài bảng biểu.
+        /// </summary>
+        internal static int CleanEmptyParagraphsAndSoftBreaks(Word.Document doc)
+        {
+            if (doc == null)
+            {
+                return 0;
+            }
+
+            int fixedCount = 0;
+            int consecutiveEmpty = 0;
+            for (int i = doc.Paragraphs.Count; i >= 1; i--)
+            {
+                Word.Paragraph p = doc.Paragraphs[i];
+                Word.Range rng = p.Range;
+                if ((bool)rng.get_Information(Word.WdInformation.wdWithInTable))
+                {
+                    consecutiveEmpty = 0;
+                    continue;
+                }
+
+                string raw = rng.Text ?? string.Empty;
+                if (raw.IndexOf('\v') >= 0)
+                {
+                    string noSoft = raw.TrimEnd('\r');
+                    if (noSoft.IndexOf('\v') >= 0)
+                    {
+                        Word.Range bodyRng = doc.Range(rng.Start, Math.Max(rng.Start, rng.End - 1));
+                        string replaced = noSoft.Trim('\v').Replace('\v', ' ');
+                        if (!string.Equals(bodyRng.Text, replaced, StringComparison.Ordinal))
+                        {
+                            bodyRng.Text = replaced;
+                            fixedCount++;
+                        }
+                    }
+                }
+
+                string cleaned = CleanParagraphText(rng.Text);
+                if (string.IsNullOrEmpty(cleaned))
+                {
+                    consecutiveEmpty++;
+                    if (consecutiveEmpty >= 2 && doc.Paragraphs.Count > 1)
+                    {
+                        rng.Delete();
+                        fixedCount++;
+                    }
+                }
+                else
+                {
+                    consecutiveEmpty = 0;
+                }
+            }
+
+            return fixedCount;
+        }
+
+        internal static bool IsLegalBasisParagraph(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            return (text.StartsWith("Căn cứ ", StringComparison.OrdinalIgnoreCase) ||
+                    text.StartsWith("Theo đề nghị ", StringComparison.OrdinalIgnoreCase) ||
+                    text.StartsWith("Xét đề nghị ", StringComparison.OrdinalIgnoreCase) ||
+                    text.StartsWith("Xét tờ trình ", StringComparison.OrdinalIgnoreCase)) &&
+                   text.EndsWith(";", StringComparison.Ordinal);
+        }
+
+        internal static bool IsTransitionHeading(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 40)
+            {
+                return false;
+            }
+
+            return text.Equals("QUYẾT ĐỊNH:", StringComparison.OrdinalIgnoreCase) ||
+                   text.Equals("QUYẾT NGHỊ:", StringComparison.OrdinalIgnoreCase) ||
+                   text.Equals("NGHỊ QUYẾT:", StringComparison.OrdinalIgnoreCase) ||
+                   text.Equals("QUY ĐỊNH:", StringComparison.OrdinalIgnoreCase) ||
+                   text.Equals("QUY CHẾ:", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
         /// Chạy một thao tác Word trong 1 bước Undo duy nhất và tạm tắt ScreenUpdating.
         /// </summary>
         internal static void RunInUndoTransaction(Word.Application app, string actionName, Action action)
@@ -215,11 +358,12 @@ namespace ADD_in_TTVB
                     continue;
                 }
 
-                if (IsStructuralHeading(text))
+                if (IsTransitionHeading(text) || IsStructuralHeading(text))
                 {
                     rng.Font.Name = FontName;
                     rng.Font.Size = config.BodyFontSize;
                     rng.Font.Bold = 1;
+                    rng.Font.Italic = 0;
                     rng.Font.Color = Word.WdColor.wdColorBlack;
                     rng.LanguageID = Word.WdLanguageID.wdVietnamese;
                     Word.ParagraphFormat hpf = rng.ParagraphFormat;
@@ -228,8 +372,17 @@ namespace ADD_in_TTVB
                     hpf.RightIndent = 0f;
                     hpf.FirstLineIndent = 0f;
                     hpf.SpaceBefore = 6f;
-                    hpf.SpaceAfter = 3f;
+                    hpf.SpaceAfter = 4f;
                     protectedSkipped++;
+                    continue;
+                }
+
+                if (IsLegalBasisParagraph(text))
+                {
+                    ApplyBodyTextStyle(app, rng, config, resetIndents: true);
+                    rng.Font.Bold = 0;
+                    rng.Font.Italic = 1;
+                    bodyUpdated++;
                     continue;
                 }
 
@@ -1142,6 +1295,7 @@ namespace ADD_in_TTVB
             tbl.Range.Font.Name = FontName;
             tbl.Range.Font.Size = tableFontSize;
             tbl.Range.Font.Color = Word.WdColor.wdColorBlack;
+            tbl.Range.LanguageID = Word.WdLanguageID.wdVietnamese;
 
             Word.ParagraphFormat pf = tbl.Range.ParagraphFormat;
             pf.LeftIndent = 0f;
@@ -1155,13 +1309,16 @@ namespace ADD_in_TTVB
             foreach (Word.Row row in tbl.Rows)
             {
                 row.AllowBreakAcrossPages = 0;
+                row.Cells.VerticalAlignment = Word.WdCellVerticalAlignment.wdCellAlignVerticalCenter;
             }
 
             if (tbl.Rows.Count >= 1)
             {
                 Word.Row headerRow = tbl.Rows[1];
                 headerRow.HeadingFormat = -1;
+                headerRow.AllowBreakAcrossPages = 0;
                 headerRow.Range.Font.Bold = 1;
+                headerRow.Range.Font.Color = Word.WdColor.wdColorBlack;
                 headerRow.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 headerRow.Cells.VerticalAlignment = Word.WdCellVerticalAlignment.wdCellAlignVerticalCenter;
             }

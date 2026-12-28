@@ -89,42 +89,37 @@ namespace ADD_in_TTVB
 
         private void ApplyIconsAndBrandingToRibbon()
         {
-            // Gán icon sắc nét cho toàn bộ nút Tab Nghị định 30 (tông xanh dương)
-            btnChuanHoaTatCa.Image = RibbonIconHelper.GetIcon(RibbonIconKind.StandardizeAll, isParty: false);
+            // Nhóm Chính quyền (NĐ 30 - tông xanh dương)
+            sbtnChuanHoaND30.Image = RibbonIconHelper.GetIcon(RibbonIconKind.StandardizeAll, isParty: false);
             btnChuanHoaTrang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PageSetupA4, isParty: false);
             btnChuanHoaDoanVan.Image = RibbonIconHelper.GetIcon(RibbonIconKind.Paragraphs, isParty: false);
             btnDanhSoTrang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PageNumbers, isParty: false);
             btnChuanHoaBang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.Tables, isParty: false);
+            btnChenQuocHieu.Image = RibbonIconHelper.GetIcon(RibbonIconKind.InsertHeader, isParty: false);
+            btnChenChuKyNoiNhan.Image = RibbonIconHelper.GetIcon(RibbonIconKind.SignatureAndRecipients, isParty: false);
+            btnChenChuKyGiaoVien.Image = RibbonIconHelper.GetIcon(RibbonIconKind.TeacherSignature, isParty: false);
+            btnKiemTraTheThuc.Image = RibbonIconHelper.GetIcon(RibbonIconKind.AuditFormat, isParty: false);
+            btnCaiDat.Image = RibbonIconHelper.GetIcon(RibbonIconKind.Settings, isParty: false);
+
+            // Nhóm Trang & Công cụ chung
             btnLatTrangDung.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PortraitPage, isParty: false);
             btnLatTrangNgang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.LandscapePage, isParty: false);
             btnTachTrangMoi.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PageBreak, isParty: false);
             btnTachSection.Image = RibbonIconHelper.GetIcon(RibbonIconKind.SectionBreak, isParty: false);
-            btnChenQuocHieu.Image = RibbonIconHelper.GetIcon(RibbonIconKind.InsertHeader, isParty: false);
-            btnChenChuKyNoiNhan.Image = RibbonIconHelper.GetIcon(RibbonIconKind.SignatureAndRecipients, isParty: false);
-            btnChenChuKyGiaoVien.Image = RibbonIconHelper.GetIcon(RibbonIconKind.TeacherSignature, isParty: false);
             btnCongCuChu.Image = RibbonIconHelper.GetIcon(RibbonIconKind.TextTools, isParty: false);
             btnKiemTraChinhTa.Image = RibbonIconHelper.GetIcon(RibbonIconKind.SpellCheck, isParty: false);
-            btnKiemTraTheThuc.Image = RibbonIconHelper.GetIcon(RibbonIconKind.AuditFormat, isParty: false);
-            btnCaiDat.Image = RibbonIconHelper.GetIcon(RibbonIconKind.Settings, isParty: false);
             btnCapNhat.Image = RibbonIconHelper.GetIcon(RibbonIconKind.UpdateDefault, isParty: false);
 
-            // Gán icon sắc nét cho toàn bộ nút Tab Thể thức Đảng 36-HD (tông đỏ - vàng)
-            btnDangChuanHoaTatCa.Image = RibbonIconHelper.GetIcon(RibbonIconKind.StandardizeAll, isParty: true);
+            // Nhóm Văn bản Đảng (05-HD/VPTW - tông đỏ vàng)
+            sbtnChuanHoaDang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.StandardizeAll, isParty: true);
             btnDangChuanHoaTrang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PageSetupA4, isParty: true);
             btnDangChuanHoaDoanVan.Image = RibbonIconHelper.GetIcon(RibbonIconKind.Paragraphs, isParty: true);
             btnDangDanhSoTrang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PageNumbers, isParty: true);
             btnDangChuanHoaBang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.Tables, isParty: true);
-            btnDangLatTrangDung.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PortraitPage, isParty: true);
-            btnDangLatTrangNgang.Image = RibbonIconHelper.GetIcon(RibbonIconKind.LandscapePage, isParty: true);
-            btnDangTachTrangMoi.Image = RibbonIconHelper.GetIcon(RibbonIconKind.PageBreak, isParty: true);
-            btnDangTachSection.Image = RibbonIconHelper.GetIcon(RibbonIconKind.SectionBreak, isParty: true);
             btnDangChenTieuDe.Image = RibbonIconHelper.GetIcon(RibbonIconKind.InsertHeader, isParty: true);
             btnDangChenChuKyNoiNhan.Image = RibbonIconHelper.GetIcon(RibbonIconKind.SignatureAndRecipients, isParty: true);
-            btnDangCongCuChu.Image = RibbonIconHelper.GetIcon(RibbonIconKind.TextTools, isParty: true);
-            btnDangKiemTraChinhTa.Image = RibbonIconHelper.GetIcon(RibbonIconKind.SpellCheck, isParty: true);
             btnDangKiemTraTheThuc.Image = RibbonIconHelper.GetIcon(RibbonIconKind.AuditFormat, isParty: true);
             btnDangCaiDat.Image = RibbonIconHelper.GetIcon(RibbonIconKind.Settings, isParty: true);
-            btnDangCapNhat.Image = RibbonIconHelper.GetIcon(RibbonIconKind.UpdateDefault, isParty: true);
 
             ApplyUpdateButtonVisualState();
             UpdateDynamicSuperTips();
@@ -141,7 +136,6 @@ namespace ADD_in_TTVB
                 : RibbonIconKind.UpdateDefault;
 
             btnCapNhat.Image = RibbonIconHelper.GetIcon(kind, isParty: false);
-            btnDangCapNhat.Image = RibbonIconHelper.GetIcon(kind, isParty: true);
 
             string currentVer = AddInUpdaterService.GetCurrentVersionDisplay();
             if (hasUpdate)
@@ -153,8 +147,6 @@ namespace ADD_in_TTVB
 
                 btnCapNhat.ScreenTip = tipTitle;
                 btnCapNhat.SuperTip = tipBody;
-                btnDangCapNhat.ScreenTip = tipTitle;
-                btnDangCapNhat.SuperTip = tipBody;
             }
             else
             {
@@ -165,8 +157,6 @@ namespace ADD_in_TTVB
 
                 btnCapNhat.ScreenTip = tipTitle;
                 btnCapNhat.SuperTip = tipBody;
-                btnDangCapNhat.ScreenTip = tipTitle;
-                btnDangCapNhat.SuperTip = tipBody;
             }
         }
 
@@ -333,7 +323,8 @@ namespace ADD_in_TTVB
                         }
                         if (cfg.AutoFixWhitespaceOnStandardize)
                         {
-                            whitespaceFixed = VietnameseSpellChecker.FixWhitespaceAndPunctuationInDocument(doc);
+                            whitespaceFixed = DocumentStandardizer.CleanEmptyParagraphsAndSoftBreaks(doc);
+                            whitespaceFixed += VietnameseSpellChecker.FixWhitespaceAndPunctuationInDocument(doc);
                         }
 
                         progress.SetStep(1, 30, "Đang thiết lập khổ A4 & lề trang chuẩn NĐ 30...");
@@ -379,17 +370,29 @@ namespace ADD_in_TTVB
 
         private void btnTachSection_Click(object sender, RibbonControlEventArgs e)
         {
-            InsertSectionBreakForMode(DocumentStandardMode.NghiDinh30);
+            if (!TryGetActiveDocument(out Word.Application _, out Word.Document doc))
+            {
+                return;
+            }
+            InsertSectionBreakForMode(DocumentStandardizer.DetectDocumentStandardMode(doc));
         }
 
         private void btnLatTrangNgang_Click(object sender, RibbonControlEventArgs e)
         {
-            FlipOrientationForMode(DocumentStandardMode.NghiDinh30, toLandscape: true);
+            if (!TryGetActiveDocument(out Word.Application _, out Word.Document doc))
+            {
+                return;
+            }
+            FlipOrientationForMode(DocumentStandardizer.DetectDocumentStandardMode(doc), toLandscape: true);
         }
 
         private void btnLatTrangDung_Click(object sender, RibbonControlEventArgs e)
         {
-            FlipOrientationForMode(DocumentStandardMode.NghiDinh30, toLandscape: false);
+            if (!TryGetActiveDocument(out Word.Application _, out Word.Document doc))
+            {
+                return;
+            }
+            FlipOrientationForMode(DocumentStandardizer.DetectDocumentStandardMode(doc), toLandscape: false);
         }
 
         private void btnChenQuocHieu_Click(object sender, RibbonControlEventArgs e)
@@ -485,7 +488,11 @@ namespace ADD_in_TTVB
 
         private void btnKiemTraChinhTa_Click(object sender, RibbonControlEventArgs e)
         {
-            OpenSpellChecker(DocumentStandardMode.NghiDinh30);
+            if (!TryGetActiveDocument(out Word.Application _, out Word.Document doc))
+            {
+                return;
+            }
+            OpenSpellChecker(DocumentStandardizer.DetectDocumentStandardMode(doc));
         }
 
         private void btnKiemTraTheThuc_Click(object sender, RibbonControlEventArgs e)
@@ -654,7 +661,8 @@ namespace ADD_in_TTVB
                         }
                         if (cfg.AutoFixWhitespaceOnStandardize)
                         {
-                            whitespaceFixed = VietnameseSpellChecker.FixWhitespaceAndPunctuationInDocument(doc);
+                            whitespaceFixed = DocumentStandardizer.CleanEmptyParagraphsAndSoftBreaks(doc);
+                            whitespaceFixed += VietnameseSpellChecker.FixWhitespaceAndPunctuationInDocument(doc);
                         }
 
                         progress.SetStep(1, 30, "Đang thiết lập khổ A4 & lề trang chuẩn Đảng 05-HD...");
@@ -696,21 +704,6 @@ namespace ADD_in_TTVB
             {
                 ShowError("chuẩn hóa toàn bộ văn bản Đảng", ex);
             }
-        }
-
-        private void btnDangTachSection_Click(object sender, RibbonControlEventArgs e)
-        {
-            InsertSectionBreakForMode(DocumentStandardMode.Dang36HD);
-        }
-
-        private void btnDangLatTrangNgang_Click(object sender, RibbonControlEventArgs e)
-        {
-            FlipOrientationForMode(DocumentStandardMode.Dang36HD, toLandscape: true);
-        }
-
-        private void btnDangLatTrangDung_Click(object sender, RibbonControlEventArgs e)
-        {
-            FlipOrientationForMode(DocumentStandardMode.Dang36HD, toLandscape: false);
         }
 
         private void btnDangChenTieuDe_Click(object sender, RibbonControlEventArgs e)
@@ -771,11 +764,6 @@ namespace ADD_in_TTVB
             {
                 ShowError("chèn khối Nơi nhận và Ký tên Đảng", ex);
             }
-        }
-
-        private void btnDangKiemTraChinhTa_Click(object sender, RibbonControlEventArgs e)
-        {
-            OpenSpellChecker(DocumentStandardMode.Dang36HD);
         }
 
         private void btnDangKiemTraTheThuc_Click(object sender, RibbonControlEventArgs e)

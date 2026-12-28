@@ -180,7 +180,7 @@ namespace ADD_in_TTVB
                     continue;
                 }
 
-                if (IsStructuralHeading(text))
+                if (DocumentStandardizer.IsTransitionHeading(text) || IsStructuralHeading(text))
                 {
                     ApplyFont(rng, config.PartyDocTypeTitleFontSize, bold: true, italic: false);
                     Word.ParagraphFormat hpf = rng.ParagraphFormat;
@@ -189,8 +189,17 @@ namespace ADD_in_TTVB
                     hpf.RightIndent = 0f;
                     hpf.FirstLineIndent = 0f;
                     hpf.SpaceBefore = 6f;
-                    hpf.SpaceAfter = 3f;
+                    hpf.SpaceAfter = 4f;
                     protectedSkipped++;
+                    continue;
+                }
+
+                if (DocumentStandardizer.IsLegalBasisParagraph(text))
+                {
+                    ApplyBodyTextStyle(app, rng, config, resetIndents: true);
+                    rng.Font.Bold = 0;
+                    rng.Font.Italic = 1;
+                    bodyUpdated++;
                     continue;
                 }
 

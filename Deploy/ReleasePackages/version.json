@@ -1,10 +1,10 @@
 ﻿{
-    "version":  "1.0.3.1",
-    "tag_name":  "v1.0.3.1",
-    "name":  "ADD-in TTVB v1.0.3.1",
+    "version":  "1.0.4.0",
+    "tag_name":  "v1.0.4.0",
+    "name":  "ADD-in TTVB v1.0.4.0",
     "releaseNotes":  "Phát hành gói cài đặt Add-in TTVB (Nghị định 30/2020/NĐ-CP \u0026 Đảng 05-HD/VPTW ngày 27/5/2026) - Được Phạm • IT Engineer.",
-    "downloadUrl":  "https://github.com/phamhuuduoc/ChuanHoaVanBan_ND30/releases/download/v1.0.3.1/ADD-in_TTVB_v1.0.3.1.zip",
-    "fileName":  "ADD-in_TTVB_v1.0.3.1.zip",
-    "sizeBytes":  431969,
-    "sha256":  "0edeb556d7eaad4e914625eb4f8c59d896a7bed6b8ba1cfa999795a8a5d87264"
+    "downloadUrl":  "https://github.com/phamhuuduoc/ChuanHoaVanBan_ND30/releases/download/v1.0.4.0/ADD-in_TTVB_v1.0.4.0.zip",
+    "fileName":  "ADD-in_TTVB_v1.0.4.0.zip",
+    "sizeBytes":  438801,
+    "sha256":  "0bcf8b2f02f82b2e3a1e0b848ebf0f6aa476e9c17b3dd1432d60a6f69ed88dbc"
 }
